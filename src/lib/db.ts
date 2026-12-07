@@ -144,3 +144,9 @@ async function embeddedStore(): Promise<{ store: string; idToken: string } | nul
   if (!claims || claims.shop !== store) throw new Error("Invalid Shopify session");
   return { store, idToken };
 }
+
+/** True only on the owner's password-protected dashboard: not inside the Shopify admin, not the demo site. */
+export async function isOwnerDashboard(): Promise<boolean> {
+  if (process.env.MARGEWISE_DEMO === "1") return false;
+  return (await embeddedStore()) === null;
+}

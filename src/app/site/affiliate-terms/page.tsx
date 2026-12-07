@@ -4,7 +4,7 @@ import { pageMeta } from "../seo";
 
 export const metadata = pageMeta("/affiliate-terms", "Affiliate programme terms", "The rules of the Margewise affiliate programme: commission, attribution, payment and conduct.");
 
-const UPDATED = "22 November 2026";
+const UPDATED = "7 December 2026";
 
 export default function AffiliateTerms() {
   return (
@@ -21,8 +21,8 @@ export default function AffiliateTerms() {
 
       <h2>2. Qualifying referrals</h2>
       <ul>
-        <li>A referral qualifies when a Shopify store installs Margewise within 60 days of clicking the affiliate&apos;s link, and then pays for a plan.</li>
-        <li>If a store clicks more than one affiliate&apos;s link, the last link clicked before installing gets the referral.</li>
+        <li>A referral qualifies when a Shopify store installs Margewise, enters the affiliate&apos;s referral code in the app (Settings → Plan) before its first paid charge, and then pays for a plan. If the store owner tells us the code by email before that first charge, we add it for them.</li>
+        <li>Each store can be credited to one affiliate only: the first code saved for it counts.</li>
         <li>These don&apos;t qualify: the affiliate&apos;s own stores or stores they own or control; stores that already had Margewise installed; duplicate, test or fake accounts.</li>
       </ul>
 
@@ -57,7 +57,7 @@ export default function AffiliateTerms() {
       <p>We may change these terms or the commission rates with 30 days&apos; notice by email. Changes don&apos;t reduce commission on referrals that already qualified before the change.</p>
 
       <h2>7. Other</h2>
-      <p>Affiliates are independent and are not our employees, agents or partners. Tracking can occasionally fail (for example when cookies are blocked); if you believe a referral wasn&apos;t credited, email us and we&apos;ll look into it. Our liability under the programme is limited to commission due under these terms.</p>
+      <p>Affiliates are independent and are not our employees, agents or partners. If you believe a store you referred wasn&apos;t credited, email us and we&apos;ll look into it; we can only credit stores whose code reached us before their first paid charge. Our liability under the programme is limited to commission due under these terms.</p>
 
       <h2>Contact</h2>
       <p>{SUPPORT}</p>

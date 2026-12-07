@@ -1,4 +1,4 @@
-import { db, getShop, loadConfig } from "@/lib/db";
+import { db, getShop, isOwnerDashboard, loadConfig } from "@/lib/db";
 import { addDays, localDate } from "@/lib/dates";
 import { findFeeRule } from "@/lib/engine";
 import { Flash } from "../nav";
@@ -18,7 +18,8 @@ import { googleConnectAvailable, googleLoginUrl } from "@/lib/google-connect";
 import { tiktokConnectAvailable, tiktokLoginUrl } from "@/lib/tiktok-connect";
 import { pinterestConnectAvailable, pinterestLoginUrl } from "@/lib/pinterest-connect";
 import { snapchatConnectAvailable, snapchatLoginUrl } from "@/lib/snapchat-connect";
-import { chooseAdAccounts, disconnectAds, saveDailyEmail, sendTestEmail, syncAdsNow } from "./actions";
+import { chooseAdAccounts, disconnectAds, saveDailyEmail, saveReferralCode, sendTestEmail, syncAdsNow } from "./actions";
+import { referralFor } from "@/lib/affiliates";
 import { MAX_RECIPIENTS, SEND_HOUR } from "@/lib/daily-email";
 
 export const dynamic = "force-dynamic";
@@ -473,9 +474,16 @@ async function PlanTab() {
   const u = await usage(shop, today);
   const current = planOf(shop);
   if (current.key === "owner") {
-    return <div className="card"><h2>Plan</h2><p className="hint">This is the owner store: every feature, no order limit and no charge.</p></div>;
+    return (
+      <>
+        <div className="card"><h2>Plan</h2><p className="hint">This is the owner store: every feature, no order limit and no charge.</p></div>
+        {(await isOwnerDashboard()) && <div className="card"><h2>Affiliate programme</h2><p className="hint">Affiliates, referred stores, commission due and payouts.</p><a className="btn" href="/affiliates">Open affiliates</a></div>}
+      </>
+    );
   }
+  const referral = await referralFor(shop.myshopify_domain);
   return (
+    <>
     <div className="card">
       <h2>Plan</h2>
       <p>
@@ -495,6 +503,19 @@ async function PlanTab() {
       <p className="hint">More than {PLANS.scale.orderLimit!.toLocaleString("en-US")} orders a month? Email support@margewise.io about the Plus plan. Prices in US dollars, billed by Shopify with your store&apos;s other charges.</p>
       <UpgradeLink shop={shop}>Change plan</UpgradeLink>
     </div>
+    <form action={saveReferralCode} className="card form">
+      <h2>Referral code</h2>
+      {referral ? (
+        <p className="hint">Referred with code <b>{referral.code}</b>. Thanks for letting us know.</p>
+      ) : (
+        <>
+          <p className="hint">Did someone recommend Margewise to you? Enter their referral code so they get the credit. It costs you nothing. Enter it before you choose a paid plan; it can only be saved once.</p>
+          <label>Referral code<input name="code" placeholder="e.g. JOHN25" maxLength={30} autoComplete="off" /></label>
+          <div><button type="submit">Save referral code</button></div>
+        </>
+      )}
+    </form>
+    </>
   );
 }
 

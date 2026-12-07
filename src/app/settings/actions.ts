@@ -448,3 +448,20 @@ export async function saveDailyEmail(f: FormData) {
 export async function sendTestEmail(f: FormData) {
   await run(f, _sendTestEmail, "email");
 }
+
+async function _saveReferralCode(f: FormData) {
+  const shop = await getShop();
+  const { normaliseCode, validCode, referralFor } = await import("@/lib/affiliates");
+  if (shop.is_owner || !shop.myshopify_domain) throw new Error("Referral codes aren't used on this store");
+  if (await referralFor(shop.myshopify_domain)) throw new Error("A referral code is already saved for this store. Email support@margewise.io to change it.");
+  const code = normaliseCode(str(f, "code"));
+  if (!validCode(code)) throw new Error("Enter the code exactly as your referrer gave it to you");
+  const { data: aff } = await db().from("affiliates").select("code, active").eq("code", code).maybeSingle();
+  if (!aff?.active) throw new Error(`We couldn't find the code ${code}. Check it with the person who referred you.`);
+  const { error } = await db().from("affiliate_referrals").insert({ myshopify_domain: shop.myshopify_domain, code, entered_by: "merchant" });
+  if (error) throw new Error(error.message);
+}
+
+export async function saveReferralCode(f: FormData) {
+  await run(f, _saveReferralCode, "plan");
+}

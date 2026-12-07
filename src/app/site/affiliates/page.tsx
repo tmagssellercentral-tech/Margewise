@@ -16,7 +16,7 @@ const PAID = PUBLIC_PLANS.filter((p) => p.monthly && p.monthly > 0) as { key: st
 
 const STEPS: [string, string][] = [
   ["Apply", "Tell us who you are and how you'll share Margewise. We reply within two working days."],
-  ["Share your link", "Send Shopify store owners to Margewise with your own referral link: in content, emails, client work or communities."],
+  ["Share your code", "Recommend Margewise to Shopify store owners and give them your referral code. They enter it in Margewise under Settings → Plan before choosing a paid plan."],
   ["Earn for 12 months", "When a store you referred pays for a plan, you earn 50% of what they pay for two months, then 25% for the next ten."],
 ];
 
@@ -26,7 +26,7 @@ const FAQS = [
   { q: "What about annual plans?", a: "Annual plans earn the same as monthly ones. We split the annual payment into twelve monthly amounts and pay commission on each month as it falls due: 50% for the first two, 25% for the next ten." },
   { q: "Do free plans or free trials count?", a: "No. Commission starts with a store's first paid charge, and the twelve months run from that payment. A store that moves from the free plan to a paid plan counts from its first payment." },
   { q: "When do I get paid?", a: "Monthly. Each commission is held for 30 days to cover refunds and chargebacks, then paid once your balance reaches $50." },
-  { q: "How long does my link last?", a: "60 days. If a store installs Margewise within 60 days of clicking your link, the referral is yours, unless they click another affiliate's link afterwards." },
+  { q: "How are referrals tracked?", a: "With your referral code. The store owner enters it in Margewise under Settings → Plan before their first paid charge. If they forget, email us the store's address before that first payment and we'll credit it to you." },
 ];
 
 export default function Affiliates() {
