@@ -23,7 +23,9 @@ export interface AmazonLine {
 }
 export interface AmazonReport {
   connected: boolean; lastSync: string | null;
-  total: AmazonLine & { ads: number; accountFees: number; reimbursements: number; profitAfterAds: number; grossSales: number };
+  total: AmazonLine & { ads: number; accountFees: number; reimbursements: number; profitAfterAds: number; grossSales: number; adSales: number };
+  adsSource: "api" | "invoices";
+  campaigns: { key: string; product: string; cost: number; sales: number; orders: number }[];
   markets: AmazonLine[]; skus: AmazonLine[]; missingCost: string[];
 }
 
@@ -59,7 +61,7 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
   const fx = (ccy: string | null, date: string) => (!ccy || ccy === shop.currency ? 1 : rates.get(ccy)?.get(date) ?? NaN);
   const vatDiv = config.vatRegistered ? 1 + config.vatRate : 1;
 
-  const total = { ...blank("total"), ads: 0, accountFees: 0, reimbursements: 0, profitAfterAds: 0, grossSales: 0 };
+  const total = { ...blank("total"), ads: 0, accountFees: 0, reimbursements: 0, profitAfterAds: 0, grossSales: 0, adSales: 0 };
   const markets = new Map<string, AmazonLine>(), bySku = new Map<string, AmazonLine>();
   const orders = new Map<string, Set<string>>();
   const missing = new Set<string>();
@@ -70,7 +72,7 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
     const home = MARKET_COUNTRY[String(r.marketplace)] === shop.country;
     const div = home ? vatDiv : 1;
     const kind = String(r.kind);
-    if (kind === "ads") { total.ads += -n("fees"); continue; }
+    if (kind === "ads") { total.ads += -n("fees"); continue; } // replaced below when Amazon Ads is connected
     if (kind === "adjustment") { total.reimbursements += n("other"); continue; }
     if (kind === "fee" && !r.sku && !r.order_id) { total.accountFees += n("fees") / div; continue; }
 
@@ -94,6 +96,26 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
     }
     if (kind === "sale" && r.order_id) for (const k of ["total", mk, sk]) (orders.get(k) ?? orders.set(k, new Set()).get(k)!).add(String(r.order_id));
   }
+  // Amazon Ads connected: exact daily spend and attributed sales replace the invoices.
+  const { data: adRows } = await db().from("amazon_ads_daily").select("date, ad_product, campaign_id, campaign_name, cost, sales, orders, currency")
+    .eq("shop_id", shop.id).gte("date", from).lte("date", to).limit(50000);
+  const { count: adsConns } = await db().from("amazon_ads_connections").select("id", { count: "exact", head: true }).eq("shop_id", shop.id);
+  const adsSource: "api" | "invoices" = (adsConns ?? 0) > 0 ? "api" : "invoices";
+  const campaigns = new Map<string, { key: string; product: string; cost: number; sales: number; orders: number }>();
+  if (adsSource === "api") {
+    for (const c of new Set((adRows ?? []).map((r) => r.currency ?? shop.currency))) {
+      if (c !== shop.currency && !rates.has(c)) rates.set(c, await dailyRates(c, shop.currency, from, to));
+    }
+    total.ads = 0;
+    for (const a of adRows ?? []) {
+      const rate = fx(a.currency, a.date);
+      const k = `${a.ad_product}|${a.campaign_id}`;
+      const c = campaigns.get(k) ?? { key: a.campaign_name ?? a.campaign_id, product: a.ad_product, cost: 0, sales: 0, orders: 0 };
+      c.cost += Number(a.cost) * rate; c.sales += Number(a.sales) * rate; c.orders += Number(a.orders);
+      campaigns.set(k, c);
+      total.ads += Number(a.cost) * rate; total.adSales += Number(a.sales) * rate;
+    }
+  }
   const finish = (l: AmazonLine) => {
     l.orders = orders.get(l.key)?.size ?? 0;
     l.profit = l.sales + l.promotions + l.refunds + l.fees - l.cogs;
@@ -104,7 +126,8 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
   // Sponsored Products invoices are already ex-VAT; a VAT-registered store claims the VAT back.
   total.profitAfterAds = total.profit - total.ads;
   return {
-    connected: (conns ?? []).length > 0, lastSync, total,
+    connected: (conns ?? []).length > 0, lastSync, total, adsSource,
+    campaigns: [...campaigns.values()].sort((a, b) => b.cost - a.cost),
     markets: [...markets.values()].map(finish).sort((a, b) => b.sales - a.sales),
     skus: [...bySku.values()].map(finish).sort((a, b) => b.sales - a.sales),
     missingCost: [...missing],

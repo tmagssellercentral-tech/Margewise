@@ -492,3 +492,33 @@ async function _syncAmazonNow(f: FormData) {
 export async function syncAmazonNow(f: FormData) {
   await run(f, _syncAmazonNow, "marketplaces");
 }
+
+async function _chooseAdsProfiles(f: FormData) {
+  const shop = await getShop();
+  const id = str(f, "connection");
+  const { data: c } = await db().from("amazon_ads_connections").select("profiles").eq("id", id).eq("shop_id", shop.id).maybeSingle();
+  if (!c) throw new Error("Amazon Ads connection not found");
+  const valid = new Set((c.profiles as { id: string }[]).map((p) => p.id));
+  const chosen = f.getAll("profile").map(String).filter((p) => valid.has(p));
+  const { error } = await db().from("amazon_ads_connections").update({ profile_ids: chosen, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+async function _syncAmazonAdsNow(f: FormData) {
+  const shop = await getShop();
+  const id = str(f, "connection");
+  const { data } = await db().from("amazon_ads_connections").select("id").eq("id", id).eq("shop_id", shop.id).maybeSingle();
+  if (!data) throw new Error("Amazon Ads connection not found");
+  const { syncAmazonAdsConnection } = await import("@/lib/amazon-ads");
+  await syncAmazonAdsConnection(data.id, localDate(new Date(), shop.timezone), 45_000);
+}
+
+async function _disconnectAmazonAds(f: FormData) {
+  const shop = await getShop();
+  const { error } = await db().from("amazon_ads_connections").delete().eq("id", str(f, "connection")).eq("shop_id", shop.id);
+  if (error) throw new Error(error.message);
+}
+
+export async function chooseAdsProfiles(f: FormData) { await run(f, _chooseAdsProfiles, "marketplaces"); }
+export async function syncAmazonAdsNow(f: FormData) { await run(f, _syncAmazonAdsNow, "marketplaces"); }
+export async function disconnectAmazonAds(f: FormData) { await run(f, _disconnectAmazonAds, "marketplaces"); }

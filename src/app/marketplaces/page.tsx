@@ -50,7 +50,7 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
             <Kpi label="Amazon fees" value={M(-(t.fees + t.accountFees))} sub={t.sales ? `${pct(-(t.fees + t.accountFees) / t.sales)} of sales` : undefined} />
             <Kpi label="Refunds" value={M(-t.refunds)} />
             <Kpi label="Product cost" value={M(t.cogs)} sub={r.missingCost.length ? `${r.missingCost.length} SKUs without a cost` : undefined} />
-            <Kpi label="Amazon ads" value={M(t.ads)} sub="Sponsored Products, as invoiced" />
+            <Kpi label="Amazon ads" value={M(t.ads)} sub={r.adsSource === "api" ? "daily spend from Amazon Ads" : "Sponsored Products, as invoiced"} />
           </div>
 
           <div className="panel">
@@ -76,7 +76,7 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
             </p>
           </div>
 
-          <AdsPanel t={t} M={M} />
+          <AdsPanel r={r} M={M} />
 
           {r.markets.length > 1 && (
             <div className="panel">
@@ -143,28 +143,54 @@ function Lines({ rows, M, first }: { rows: AmazonLine[]; M: (n: number) => strin
   );
 }
 
-function AdsPanel({ t, M }: { t: Awaited<ReturnType<typeof amazonReport>>["total"]; M: (n: number) => string }) {
+const AD_TYPES: Record<string, string> = { SPONSORED_PRODUCTS: "Sponsored Products", SPONSORED_BRANDS: "Sponsored Brands", SPONSORED_DISPLAY: "Sponsored Display" };
+
+function AdsPanel({ r, M }: { r: Awaited<ReturnType<typeof amazonReport>>; M: (n: number) => string }) {
+  const t = r.total;
   const g = t.grossSales;
+  const api = r.adsSource === "api";
   const breakEven = g > 0 && t.profit > 0 ? t.profit / g : null;
+  const acos = api && t.adSales > 0 ? t.ads / t.adSales : null;
   const tacos = g > 0 ? t.ads / g : null;
   const roas = t.ads > 0 ? g / t.ads : null;
-  const verdict = breakEven == null || tacos == null || t.ads === 0 ? null
-    : tacos < breakEven ? `Ad spend is ${pct(tacos)} of sales, below the ${pct(breakEven)} break-even, so Amazon ads are profitable overall.`
-    : `Ad spend is ${pct(tacos)} of sales, above the ${pct(breakEven)} break-even, so Amazon ads cost more than they earn overall.`;
+  const cmp = (v: number | null, what: string) => breakEven == null || v == null || t.ads === 0 ? null
+    : v < breakEven ? `${what} is ${pct(v)}, below the ${pct(breakEven)} break-even, so Amazon ads are profitable.`
+    : `${what} is ${pct(v)}, above the ${pct(breakEven)} break-even, so Amazon ads cost more than they earn.`;
+  const verdict = api ? cmp(acos, "Actual ACOS") : cmp(tacos, "Ad spend as a share of all sales (TACOS)");
   return (
     <div className="panel">
       <div className="ph"><h2>Amazon ads</h2></div>
       <div className="kpis four">
         <Kpi label="Break-even ACOS" value={pct(breakEven)} sub="the most ads can cost, as a % of sales, before you lose money" />
-        <Kpi label="Actual ACOS" value="–" sub="needs the Amazon Ads connection (coming soon)" />
+        <Kpi label="Actual ACOS" value={pct(acos)} sub={api ? `ad spend ÷ ${M(t.adSales)} sales credited to ads` : "needs the Amazon Ads connection (Settings → Marketplaces)"} />
         <Kpi label="TACOS" value={pct(tacos)} sub={`ad spend ${M(t.ads)} ÷ all Amazon sales`} />
         <Kpi label="True ROAS" value={roas == null ? "–" : `${roas.toFixed(2)}x`} sub="all Amazon sales ÷ ad spend" />
       </div>
       {verdict && <p className="note"><b>{verdict}</b></p>}
+      {api && r.campaigns.length > 0 && (
+        <div className="tablewrap">
+          <table className="data">
+            <thead><tr><th>Campaign</th><th>Type</th><th>Spend</th><th>Ad sales</th><th>Orders</th><th>ACOS</th></tr></thead>
+            <tbody>
+              {r.campaigns.map((c) => {
+                const a = c.sales > 0 ? c.cost / c.sales : null;
+                return (
+                  <tr key={`${c.product}${c.key}`}>
+                    <td><b>{c.key}</b></td>
+                    <td>{AD_TYPES[c.product] ?? c.product}</td>
+                    <td>{M(c.cost)}</td><td>{M(c.sales)}</td><td>{c.orders}</td>
+                    <td className={breakEven != null && (a == null ? c.cost > 0 : a > breakEven) ? "neg" : "pos"}>{a == null ? "–" : pct(a)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
       <p className="note">
-        Sales here include VAT and promotions, as Amazon Ads reports them. Actual ACOS compares ad spend with the sales Amazon credits to your ads;
-        it needs the Amazon Ads connection. Until then, compare TACOS with break-even ACOS: if TACOS is lower, your ads are profitable across the
-        whole account. Ad spend comes from Amazon&apos;s invoices, so short date ranges can be uneven.
+        Sales include VAT and promotions, as Amazon Ads reports them. ACOS above break-even (in red) means that campaign loses money after
+        product cost and Amazon fees. {api ? "Ad sales use Amazon's attribution: 7 days for Sponsored Products, 14 days for Brands and Display."
+          : "Until Amazon Ads is connected, compare TACOS with break-even ACOS: if TACOS is lower, your ads are profitable across the whole account. Ad spend comes from Amazon's invoices, so short date ranges can be uneven."}
       </p>
     </div>
   );

@@ -5,6 +5,7 @@ import { addDays, localDate } from "@/lib/dates";
 import { syncInstalledStores } from "@/lib/onboarding";
 import { syncPartnerTransactions } from "@/lib/affiliates";
 import { syncAllAmazon } from "@/lib/amazon-sync";
+import { syncAllAmazonAds } from "@/lib/amazon-ads";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -24,5 +25,7 @@ export async function GET(req: Request) {
   // Amazon sales, fees and refunds for every connected seller account.
   let amazon: unknown = null;
   try { amazon = await syncAllAmazon(); } catch (e) { result.errors.push(`amazon: ${e}`); }
-  return NextResponse.json({ ...result, stores, affiliateSales, amazon }, { status: result.errors.length ? 207 : 200 });
+  let amazonAds: unknown = null;
+  try { amazonAds = await syncAllAmazonAds(today); } catch (e) { result.errors.push(`amazon ads: ${e}`); }
+  return NextResponse.json({ ...result, stores, affiliateSales, amazon, amazonAds }, { status: result.errors.length ? 207 : 200 });
 }

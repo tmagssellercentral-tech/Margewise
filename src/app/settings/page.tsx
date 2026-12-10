@@ -25,7 +25,8 @@ import { previewEnabled } from "@/lib/preview";
 import { amazonConnections } from "@/lib/amazon-connect";
 import { amazonConnectAvailable, MARKETPLACES, REGION_NAMES } from "@/lib/amazon";
 import { makeState } from "@/lib/meta-connect";
-import { disconnectAmazon, syncAmazonNow } from "./actions";
+import { chooseAdsProfiles, disconnectAmazon, disconnectAmazonAds, syncAmazonAdsNow, syncAmazonNow } from "./actions";
+import { amazonAdsAvailable, type AdsProfile } from "@/lib/amazon-ads";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -484,7 +485,13 @@ async function MarketplacesTab() {
     );
   }
   const conns = await amazonConnections(shop.id);
+  const { data: adsConns } = await db().from("amazon_ads_connections").select("id, region, profiles, profile_ids, last_sync_at, last_error").eq("shop_id", shop.id).order("connected_at");
   const state = makeState(shop.id, 60 * 60);
+  const marketOptions = (["na", "eu", "fe"] as const).map((r) => (
+    <optgroup key={r} label={REGION_NAMES[r]}>
+      {MARKETPLACES.filter((m) => m.region === r).map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
+    </optgroup>
+  ));
   const when = (d: string | null) => d ? new Date(d).toLocaleString("en-ZA", { timeZone: shop.timezone }) : "Not yet";
   return (
     <>
@@ -500,13 +507,7 @@ async function MarketplacesTab() {
           <form action="/api/oauth/amazon/start" method="get" target="_blank" className="rowform">
             <input type="hidden" name="state" value={state} />
             <label>Marketplace you sign in to
-              <select name="market" defaultValue="US">
-                {(["na", "eu", "fe"] as const).map((r) => (
-                  <optgroup key={r} label={REGION_NAMES[r]}>
-                    {MARKETPLACES.filter((m) => m.region === r).map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
-                  </optgroup>
-                ))}
-              </select>
+              <select name="market" defaultValue="US">{marketOptions}</select>
             </label>
             <button type="submit">Connect Amazon</button>
           </form>
@@ -541,6 +542,43 @@ async function MarketplacesTab() {
           </table>
         </div>
       )}
+      <div className="card form">
+        <h2>Amazon Ads</h2>
+        <p className="hint">
+          Connect Amazon Ads to see exact daily ad spend, the sales Amazon credits to your ads and actual ACOS per campaign. Margewise asks for
+          <b> read-only</b> reporting access and never creates or changes campaigns, bids or budgets. Without it, ad spend comes from Amazon&apos;s invoices.
+        </p>
+        {amazonAdsAvailable() ? (
+          <form action="/api/oauth/amazon-ads/start" method="get" target="_blank" className="rowform">
+            <input type="hidden" name="state" value={state} />
+            <label>Marketplace you advertise in<select name="market" defaultValue="US">{marketOptions}</select></label>
+            <button type="submit">Connect Amazon Ads</button>
+          </form>
+        ) : <p className="hint">The Amazon Ads connection is waiting for Amazon&apos;s approval and will appear here soon.</p>}
+        {(adsConns ?? []).map((c) => (
+          <div key={c.id} className="adsconn">
+            <p className="hint"><b>{REGION_NAMES[c.region as "na" | "eu" | "fe"]}</b> · last sync {when(c.last_sync_at)}{c.last_error ? ` · ${c.last_error.slice(0, 160)}` : ""}</p>
+            {(c.profiles as AdsProfile[]).length === 0 ? <p className="hint">This Amazon login has no advertising accounts in this region.</p> : (
+              <form action={chooseAdsProfiles}>
+                <input type="hidden" name="connection" value={c.id} />
+                <div className="checks">
+                  {(c.profiles as AdsProfile[]).map((p) => (
+                    <label key={p.id} className="check">
+                      <input type="checkbox" name="profile" value={p.id} defaultChecked={(c.profile_ids as string[]).includes(p.id)} />
+                      {p.name} <span className="hint">({p.country} · {p.currency}{p.type === "agency" ? " · agency" : ""})</span>
+                    </label>
+                  ))}
+                </div>
+                <button type="submit">Save accounts</button>
+              </form>
+            )}
+            <div className="rowform">
+              <form action={syncAmazonAdsNow}><input type="hidden" name="connection" value={c.id} /><button type="submit" className="ghost">Sync now</button></form>
+              <form action={disconnectAmazonAds}><input type="hidden" name="connection" value={c.id} /><button type="submit" className="ghost">Disconnect</button></form>
+            </div>
+          </div>
+        ))}
+      </div>
     </>
   );
 }
