@@ -76,6 +76,8 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
             </p>
           </div>
 
+          <AdsPanel t={t} M={M} />
+
           {r.markets.length > 1 && (
             <div className="panel">
               <div className="ph"><h2>By marketplace</h2></div>
@@ -137,6 +139,33 @@ function Lines({ rows, M, first }: { rows: AmazonLine[]; M: (n: number) => strin
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function AdsPanel({ t, M }: { t: Awaited<ReturnType<typeof amazonReport>>["total"]; M: (n: number) => string }) {
+  const g = t.grossSales;
+  const breakEven = g > 0 && t.profit > 0 ? t.profit / g : null;
+  const tacos = g > 0 ? t.ads / g : null;
+  const roas = t.ads > 0 ? g / t.ads : null;
+  const verdict = breakEven == null || tacos == null || t.ads === 0 ? null
+    : tacos < breakEven ? `Ad spend is ${pct(tacos)} of sales, below the ${pct(breakEven)} break-even, so Amazon ads are profitable overall.`
+    : `Ad spend is ${pct(tacos)} of sales, above the ${pct(breakEven)} break-even, so Amazon ads cost more than they earn overall.`;
+  return (
+    <div className="panel">
+      <div className="ph"><h2>Amazon ads</h2></div>
+      <div className="kpis four">
+        <Kpi label="Break-even ACOS" value={pct(breakEven)} sub="the most ads can cost, as a % of sales, before you lose money" />
+        <Kpi label="Actual ACOS" value="–" sub="needs the Amazon Ads connection (coming soon)" />
+        <Kpi label="TACOS" value={pct(tacos)} sub={`ad spend ${M(t.ads)} ÷ all Amazon sales`} />
+        <Kpi label="True ROAS" value={roas == null ? "–" : `${roas.toFixed(2)}x`} sub="all Amazon sales ÷ ad spend" />
+      </div>
+      {verdict && <p className="note"><b>{verdict}</b></p>}
+      <p className="note">
+        Sales here include VAT and promotions, as Amazon Ads reports them. Actual ACOS compares ad spend with the sales Amazon credits to your ads;
+        it needs the Amazon Ads connection. Until then, compare TACOS with break-even ACOS: if TACOS is lower, your ads are profitable across the
+        whole account. Ad spend comes from Amazon&apos;s invoices, so short date ranges can be uneven.
+      </p>
     </div>
   );
 }

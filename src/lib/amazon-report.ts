@@ -23,7 +23,7 @@ export interface AmazonLine {
 }
 export interface AmazonReport {
   connected: boolean; lastSync: string | null;
-  total: AmazonLine & { ads: number; accountFees: number; reimbursements: number; profitAfterAds: number };
+  total: AmazonLine & { ads: number; accountFees: number; reimbursements: number; profitAfterAds: number; grossSales: number };
   markets: AmazonLine[]; skus: AmazonLine[]; missingCost: string[];
 }
 
@@ -59,7 +59,7 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
   const fx = (ccy: string | null, date: string) => (!ccy || ccy === shop.currency ? 1 : rates.get(ccy)?.get(date) ?? NaN);
   const vatDiv = config.vatRegistered ? 1 + config.vatRate : 1;
 
-  const total = { ...blank("total"), ads: 0, accountFees: 0, reimbursements: 0, profitAfterAds: 0 };
+  const total = { ...blank("total"), ads: 0, accountFees: 0, reimbursements: 0, profitAfterAds: 0, grossSales: 0 };
   const markets = new Map<string, AmazonLine>(), bySku = new Map<string, AmazonLine>();
   const orders = new Map<string, Set<string>>();
   const missing = new Set<string>();
@@ -80,6 +80,8 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
     markets.set(mk, lines[1]); bySku.set(sk, lines[2]);
     const sales = n("sales") / div, promos = n("promotions") / div, fees = n("fees") / div;
     const qty = Number(r.quantity ?? 0);
+    // Sales as Amazon Ads reports them (incl. VAT, after promotions), for ACOS-style ratios.
+    if (kind === "sale") total.grossSales += n("sales") + n("promotions");
     let cogs = 0;
     if (kind === "sale" && r.sku) {
       const c = costOf(sk);
