@@ -3,7 +3,7 @@ import { pageMeta } from "../seo";
 
 export const metadata = pageMeta("/privacy", "Privacy policy", "How Margewise collects, uses, stores and deletes Shopify store and advertising data.");
 
-const UPDATED = "17 November 2026";
+const UPDATED = "10 December 2026";
 
 export default function Privacy() {
   return (
@@ -44,7 +44,7 @@ export default function Privacy() {
         <li><b>Supabase</b> (database), hosted in Frankfurt, Germany. Data is encrypted at rest.</li>
         <li><b>Vercel</b> (application hosting).</li>
         <li><b>Resend</b> (email delivery), for the daily profit email when a merchant turns it on: the recipient addresses and the report.</li>
-        <li><b>Shopify</b> and the advertising platforms the merchant connects, as the sources of the data.</li>
+        <li><b>Shopify</b>, Amazon and the advertising platforms the merchant connects, as the sources of the data.</li>
       </ul>
       <p>Data is encrypted in transit. Access is limited to the people who run Margewise and only for support or maintenance.</p>
 
@@ -109,6 +109,33 @@ export default function Privacy() {
         <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the
         Limited Use requirements.
       </p>
+
+      <h2 id="amazon-data">Amazon seller and advertising data</h2>
+      <p>
+        This section applies when a merchant connects an Amazon seller account or Amazon Ads account to Margewise. The merchant authorises
+        Margewise through Amazon&apos;s own sign-in page, once per Amazon region (North America, Europe or Far East).
+      </p>
+      <h3>What Amazon data we access</h3>
+      <ul>
+        <li><b>Orders</b>: order ID, date, marketplace, items, quantities, prices, promotions, tax and order status. We do not request or store buyer names, email addresses, phone numbers or delivery addresses.</li>
+        <li><b>Fees, refunds and payouts</b>: Amazon referral, fulfilment (FBA) and other fees, refunds, reimbursements and settlement totals, so profit reflects what Amazon actually pays out.</li>
+        <li><b>Products and inventory</b>: SKUs, ASINs, titles and stock levels, to match costs to each product.</li>
+        <li><b>Amazon Ads</b>: daily spend and attributed sales per campaign, for the advertising profiles the merchant chooses.</li>
+        <li><b>Authorisation tokens</b> issued by Amazon, so Margewise can fetch new data without asking the merchant to sign in each day.</li>
+      </ul>
+      <p>We access Amazon data read-only. Margewise never changes listings, prices, inventory, shipments, campaigns, bids or budgets.</p>
+      <h3>How we use, share and protect it</h3>
+      <ul>
+        <li>Only to show the merchant who connected the account their own profit reports. We do not sell or share Amazon data, combine it with other merchants&apos; data, or use it for advertising or to train AI models.</li>
+        <li>It is processed only by the providers that host Margewise for us: Supabase (database, Frankfurt, Germany) and Vercel (hosting).</li>
+        <li>Amazon tokens are encrypted with AES-256-GCM before storage. All data is encrypted in transit and at rest, and access is limited to the people who run Margewise.</li>
+      </ul>
+      <h3>How long we keep it and how to delete it</h3>
+      <ul>
+        <li><b>Disconnect:</b> in Margewise, Settings → Connections → Disconnect deletes the stored Amazon tokens at once. You can also remove Margewise in Seller Central under Manage Your Apps, or in your Amazon Ads account, which revokes our access immediately. Amazon authorisations expire after 365 days unless renewed.</li>
+        <li><b>Uninstall or request:</b> uninstalling Margewise from Shopify deletes all of the store&apos;s data, including Amazon data, within 48 hours of Shopify&apos;s deletion request. Email {SUPPORT} to have Amazon data deleted at any time; we confirm within 30 days.</li>
+      </ul>
+      <p>Our handling of Amazon data follows Amazon&apos;s Acceptable Use Policy and Data Protection Policy for Selling Partner API developers.</p>
 
       <h2>Requests from shoppers</h2>
       <p>
