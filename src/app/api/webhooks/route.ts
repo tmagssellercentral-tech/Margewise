@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
   let payload: Record<string, unknown> = {};
   try { payload = JSON.parse(raw); } catch { /* empty body is fine */ }
-  const shop = (await db().from("shops").select("id, is_owner, uninstalled_at").eq("myshopify_domain", store).maybeSingle()).data;
+  const shop = (await db().from("shops").select("id, name, is_owner, uninstalled_at, installed_at, plan").eq("myshopify_domain", store).maybeSingle()).data;
 
   // New, changed or refunded orders: refresh the last two days for that store in the background.
   if (["orders/create", "orders/updated", "orders/cancelled", "refunds/create"].includes(topic)) {
@@ -51,6 +51,14 @@ export async function POST(req: Request) {
       if (shop) {
         await db().from("shops").update({ uninstalled_at: new Date().toISOString(), access_token_enc: null, refresh_token_enc: null, access_expires_at: null, refresh_expires_at: null }).eq("id", shop.id);
         detail = "tokens removed";
+        if (!shop.is_owner && !shop.uninstalled_at) {
+          const days = shop.installed_at ? Math.max(0, Math.round((Date.now() - Date.parse(shop.installed_at)) / 864e5)) : null;
+          const { notifyOwner } = await import("@/lib/notify");
+          await notifyOwner(`Uninstalled: ${shop.name ?? store}`, [
+            ["Store", shop.name], ["Address", store], ["Plan", shop.plan ?? "free"],
+            ["Installed for", days == null ? null : `${days} day${days === 1 ? "" : "s"}`],
+          ]);
+        }
       }
       break;
     case "shop/redact":
@@ -80,6 +88,13 @@ export async function POST(req: Request) {
         const plan = sub.status === "ACTIVE" ? planFromSubscriptionName(sub.name) : "free";
         await db().from("shops").update({ plan, plan_checked_at: new Date().toISOString() }).eq("id", shop.id);
         detail = `plan ${plan} (${sub.status})`;
+        if (!shop.is_owner && plan !== (shop.plan ?? "free")) {
+          const { notifyOwner } = await import("@/lib/notify");
+          await notifyOwner(`Plan change: ${shop.name ?? store} → ${plan}`, [
+            ["Store", shop.name], ["Address", store], ["From", shop.plan ?? "free"], ["To", plan],
+            ["Shopify subscription", sub.name ? `${sub.name} (${sub.status})` : sub.status],
+          ]);
+        }
       }
       break;
     }

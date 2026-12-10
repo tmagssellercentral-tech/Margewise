@@ -196,5 +196,15 @@ export async function ensureInstalled(store: string, idToken: string): Promise<{
     await db().from("shops").update({ uninstalled_at: null, installed_at: new Date().toISOString(), name: info.name }).eq("id", shopRow.id);
   }
   await saveTokens(store, t);
+  if (store !== process.env.OWNER_MYSHOPIFY_DOMAIN) {
+    const { notifyOwner } = await import("./notify");
+    await notifyOwner(`${row ? "Reinstalled" : "New install"}: ${info.name}`, [
+      ["Store", info.name],
+      ["Address", store],
+      ["Country", info.billingAddress?.countryCodeV2 ?? null],
+      ["Currency", info.currencyCode],
+      ["Status", row ? "Reinstalled Margewise (installed before)" : "First install, on the Free plan"],
+    ]);
+  }
   return { shop: { ...shopRow, vat_rate: Number(shopRow.vat_rate) } as Shop, isNew: true };
 }
