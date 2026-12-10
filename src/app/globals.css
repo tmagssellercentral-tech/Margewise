@@ -429,3 +429,7 @@ table.cohort td.payback { outline: 2px solid var(--brand); outline-offset: -2px;
 .sim .simhead span { display: block; font-size: 12px; color: var(--muted); }
 .sim .simhead b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .sim tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+
+/* Marketplaces: marketplace dropdown beside the date range */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.channelselect select { height: 36px; padding: 0 30px 0 12px; border: 1px solid var(--line, #d9d6cc); border-radius: 8px; background: #fff; font: inherit; font-weight: 600; }

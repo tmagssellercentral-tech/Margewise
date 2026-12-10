@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 const NAV: [string, string, boolean?][] = [
   ["/pnl", "Profit & loss"], ["/expenses", "Expenses"], ["/products", "Products"],
-  ["/customers", "Customers", true], ["/amazon", "Amazon", true], ["/forecast", "Forecast", true],
+  ["/customers", "Customers", true], ["/marketplaces", "Marketplaces", true], ["/forecast", "Forecast", true],
   ["/marketing", "Marketing"], ["/orders", "Orders"], ["/settings", "Settings"],
 ];
 
