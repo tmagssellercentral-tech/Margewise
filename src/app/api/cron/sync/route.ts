@@ -4,6 +4,7 @@ import { runSync } from "@/lib/sync";
 import { addDays, localDate } from "@/lib/dates";
 import { syncInstalledStores } from "@/lib/onboarding";
 import { syncPartnerTransactions } from "@/lib/affiliates";
+import { syncAllAmazon } from "@/lib/amazon-sync";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -20,5 +21,8 @@ export async function GET(req: Request) {
   // Margewise's own subscription sales from the Partner API, for affiliate commission.
   let affiliateSales: unknown = null;
   try { affiliateSales = await syncPartnerTransactions(); } catch (e) { result.errors.push(`affiliate sales: ${e}`); }
-  return NextResponse.json({ ...result, stores, affiliateSales }, { status: result.errors.length ? 207 : 200 });
+  // Amazon sales, fees and refunds for every connected seller account.
+  let amazon: unknown = null;
+  try { amazon = await syncAllAmazon(); } catch (e) { result.errors.push(`amazon: ${e}`); }
+  return NextResponse.json({ ...result, stores, affiliateSales, amazon }, { status: result.errors.length ? 207 : 200 });
 }

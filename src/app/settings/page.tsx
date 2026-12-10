@@ -25,9 +25,10 @@ import { previewEnabled } from "@/lib/preview";
 import { amazonConnections } from "@/lib/amazon-connect";
 import { amazonConnectAvailable, MARKETPLACES, REGION_NAMES } from "@/lib/amazon";
 import { makeState } from "@/lib/meta-connect";
-import { disconnectAmazon } from "./actions";
+import { disconnectAmazon, syncAmazonNow } from "./actions";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const TABS: { key: string; label: string; preview?: boolean }[] = [
   { key: "store", label: "Store & tax" },
@@ -525,6 +526,10 @@ async function MarketplacesTab() {
                   <td>{c.marketplaces.map((m) => m.name).join(", ") || "–"}</td>
                   <td>{when(c.last_sync_at)}{c.last_error && <div className="hint">{c.last_error.slice(0, 160)}</div>}</td>
                   <td>
+                    <form action={syncAmazonNow}>
+                      <input type="hidden" name="connection" value={c.id} />
+                      <button type="submit" className="ghost">Sync now</button>
+                    </form>
                     <form action={disconnectAmazon}>
                       <input type="hidden" name="connection" value={c.id} />
                       <button type="submit" className="ghost">Disconnect</button>

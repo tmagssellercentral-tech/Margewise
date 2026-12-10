@@ -479,3 +479,16 @@ async function _disconnectAmazon(f: FormData) {
 export async function disconnectAmazon(f: FormData) {
   await run(f, _disconnectAmazon, "marketplaces");
 }
+
+async function _syncAmazonNow(f: FormData) {
+  const shop = await getShop();
+  const id = str(f, "connection");
+  const { data } = await db().from("amazon_connections").select("id").eq("id", id).eq("shop_id", shop.id).maybeSingle();
+  if (!data) throw new Error("Amazon connection not found");
+  const { syncAmazonConnection } = await import("@/lib/amazon-sync");
+  await syncAmazonConnection(data.id, 45_000);
+}
+
+export async function syncAmazonNow(f: FormData) {
+  await run(f, _syncAmazonNow, "marketplaces");
+}

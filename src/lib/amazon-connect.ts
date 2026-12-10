@@ -44,12 +44,12 @@ export async function completeAmazonConnection(shopId: string, region: AmazonReg
     .filter((p) => p.participation.isParticipating && marketplaceById(p.marketplace.id)?.region === region)
     .map((p) => ({ id: p.marketplace.id, code: p.marketplace.countryCode, name: p.marketplace.name, currency: p.marketplace.defaultCurrencyCode }));
   const storeName = r.payload?.find((p) => p.storeName)?.storeName ?? null;
-  const { error } = await db().from("amazon_connections").upsert({
+  const { data, error } = await db().from("amazon_connections").upsert({
     shop_id: shopId, selling_partner_id: sellingPartnerId, region, refresh_token_enc: encrypt(t.refresh_token),
     store_name: storeName, marketplaces: markets, last_error: null, updated_at: new Date().toISOString(),
-  }, { onConflict: "shop_id,selling_partner_id,region" });
-  if (error) throw new Error(error.message);
-  return { storeName, markets };
+  }, { onConflict: "shop_id,selling_partner_id,region" }).select("id").single();
+  if (error || !data) throw new Error(error?.message ?? "Couldn't save the Amazon connection");
+  return { id: data.id as string, storeName, markets };
 }
 
 export interface AmazonConnection {

@@ -55,7 +55,10 @@ export async function usage(shop: Shop, today: string) {
   if (shop.id === "demo") return { plan, orders: 0, limit: plan.orderLimit, over: false, near: false, next: null };
   const { count } = await db().from("orders").select("id", { count: "exact", head: true })
     .eq("shop_id", shop.id).gte("local_date", today.slice(0, 8) + "01").lte("local_date", today);
-  const orders = count ?? 0;
+  // Amazon orders count too: distinct orders that shipped (were charged) this month.
+  const { data: amz } = await db().from("amazon_fin_events").select("order_id")
+    .eq("shop_id", shop.id).eq("kind", "sale").gte("posted_at", today.slice(0, 8) + "01").limit(50000);
+  const orders = (count ?? 0) + new Set((amz ?? []).map((r) => r.order_id).filter(Boolean)).size;
   const limit = plan.orderLimit;
   return {
     plan, orders, limit,
