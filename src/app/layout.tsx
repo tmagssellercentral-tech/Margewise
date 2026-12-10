@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import { previewEnabled } from "@/lib/preview";
 
 export const metadata: Metadata = {
   title: "Margewise",
@@ -8,8 +9,9 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const NAV = [
+const NAV: [string, string, boolean?][] = [
   ["/pnl", "Profit & loss"], ["/expenses", "Expenses"], ["/products", "Products"],
+  ["/customers", "Customers", true], ["/amazon", "Amazon", true], ["/forecast", "Forecast", true],
   ["/marketing", "Marketing"], ["/orders", "Orders"], ["/settings", "Settings"],
 ];
 
@@ -17,6 +19,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Inside the Shopify admin (middleware verified the store), load App Bridge and use the admin's
   // own navigation instead of Margewise's side menu.
   const embedded = !!(await headers()).get("x-mw-shop");
+  // Pages still being built appear only for preview stores (see lib/preview).
+  const preview = embedded ? await previewEnabled() : false;
   return (
     <html lang="en">
       {embedded && (
@@ -30,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {embedded && (
           <s-app-nav>
             <a href="/" rel="home">Overview</a>
-            {NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+            {NAV.filter(([, , p]) => !p || preview).map(([href, label]) => <a key={href} href={href}>{label}</a>)}
           </s-app-nav>
         )}
         {children}
