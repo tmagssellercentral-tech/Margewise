@@ -3,7 +3,7 @@
 
 import { db } from "./db";
 
-const TO = () => (process.env.OWNER_NOTIFY_EMAIL ?? "nkanyiso@fleximuscles.co.za").split(",").map((s) => s.trim()).filter(Boolean);
+const TO = () => (process.env.OWNER_NOTIFY_EMAIL ?? "support@margewise.io").split(",").map((s) => s.trim()).filter(Boolean);
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
