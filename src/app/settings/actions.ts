@@ -465,3 +465,17 @@ async function _saveReferralCode(f: FormData) {
 export async function saveReferralCode(f: FormData) {
   await run(f, _saveReferralCode, "plan");
 }
+
+// ---------- Marketplaces (Amazon) ----------
+
+async function _disconnectAmazon(f: FormData) {
+  const shop = await getShop();
+  const id = str(f, "connection");
+  // The stored refresh token goes with the row; the shop check stops one store removing another's.
+  const { error } = await db().from("amazon_connections").delete().eq("id", id).eq("shop_id", shop.id);
+  if (error) throw new Error(error.message);
+}
+
+export async function disconnectAmazon(f: FormData) {
+  await run(f, _disconnectAmazon, "marketplaces");
+}

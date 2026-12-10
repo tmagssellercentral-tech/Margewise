@@ -21,16 +21,22 @@ import { snapchatConnectAvailable, snapchatLoginUrl } from "@/lib/snapchat-conne
 import { chooseAdAccounts, disconnectAds, saveDailyEmail, saveReferralCode, sendTestEmail, syncAdsNow } from "./actions";
 import { referralFor } from "@/lib/affiliates";
 import { MAX_RECIPIENTS, SEND_HOUR } from "@/lib/daily-email";
+import { previewEnabled } from "@/lib/preview";
+import { amazonConnections } from "@/lib/amazon-connect";
+import { amazonConnectAvailable, MARKETPLACES, REGION_NAMES } from "@/lib/amazon";
+import { makeState } from "@/lib/meta-connect";
+import { disconnectAmazon } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-const TABS = [
+const TABS: { key: string; label: string; preview?: boolean }[] = [
   { key: "store", label: "Store & tax" },
   { key: "fees", label: "Payment fees" },
   { key: "shipping", label: "Shipping & packaging" },
   { key: "products", label: "Products" },
   { key: "fixed", label: "Fixed costs" },
   { key: "ads", label: "Ad platforms" },
+  { key: "marketplaces", label: "Marketplaces", preview: true },
   { key: "email", label: "Daily email" },
   { key: "plan", label: "Plan" },
 ];
@@ -39,13 +45,15 @@ type SP = Promise<Record<string, string | undefined>>;
 
 export default async function Settings({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const tab = TABS.some((t) => t.key === sp.tab) ? sp.tab! : "store";
+  const preview = await previewEnabled();
+  const tabs = TABS.filter((t) => !t.preview || preview);
+  const tab = tabs.some((t) => t.key === sp.tab) ? sp.tab! : "store";
   const shop = await getShop();
   return (
     <Shell active="settings" shopName={shop.name}>
       <header className="pagehead"><div><h1>Settings</h1><p className="sub">Costs, fees, tax and connections that feed every profit figure</p></div></header>
       <nav className="tabs">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <a key={t.key} href={`/settings?tab=${t.key}`} className={tab === t.key ? "on" : ""}>{t.label}</a>
         ))}
       </nav>
@@ -56,6 +64,7 @@ export default async function Settings({ searchParams }: { searchParams: SP }) {
       {tab === "products" && <ProductsTab q={sp.q} />}
       {tab === "fixed" && <FixedCosts back="/settings?tab=fixed" />}
       {tab === "ads" && <AdsTab />}
+      {tab === "marketplaces" && <MarketplacesTab />}
       {tab === "email" && <EmailTab />}
       {tab === "plan" && <PlanTab />}
     </Shell>
@@ -449,6 +458,76 @@ async function AdsTab() {
                     <form action={deleteUploadedSpend}>
                       <input type="hidden" name="platform" value={m.platform} /><input type="hidden" name="month" value={m.month} />
                       <button type="submit" className="ghost">Delete month</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+async function MarketplacesTab() {
+  const shop = await getShop();
+  const plan = planOf(shop);
+  if (!plan.marketplaces) {
+    return (
+      <div className="card">
+        <h2>Amazon</h2>
+        <p className="hint">See your Amazon sales, fees and profit next to your Shopify store. Marketplace connections are part of the Growth plan and above.</p>
+        <UpgradeLink shop={shop}>Upgrade to Growth</UpgradeLink>
+      </div>
+    );
+  }
+  const conns = await amazonConnections(shop.id);
+  const state = makeState(shop.id, 60 * 60);
+  const when = (d: string | null) => d ? new Date(d).toLocaleString("en-ZA", { timeZone: shop.timezone }) : "Not yet";
+  return (
+    <>
+      <div className="card form">
+        <h2>Amazon</h2>
+        <p className="hint">
+          Connect each Amazon seller account you run. Margewise asks for <b>read-only</b> access to orders, fees, refunds, settlements and
+          inventory, so it can show true profit per product and marketplace. It never changes listings, prices or stock, and doesn&apos;t
+          read buyer names or addresses. One connection covers every marketplace in a region; if you sell in more than one region (for example
+          the US and the UAE), connect each one.
+        </p>
+        {amazonConnectAvailable() ? (
+          <form action="/api/oauth/amazon/start" method="get" target="_blank" className="rowform">
+            <input type="hidden" name="state" value={state} />
+            <label>Marketplace you sign in to
+              <select name="market" defaultValue="US">
+                {(["na", "eu", "fe"] as const).map((r) => (
+                  <optgroup key={r} label={REGION_NAMES[r]}>
+                    {MARKETPLACES.filter((m) => m.region === r).map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <button type="submit">Connect Amazon</button>
+          </form>
+        ) : <p className="hint">The Amazon connection is being set up.</p>}
+        <p className="hint">Seller Central opens in a new tab. Sign in, confirm access for Margewise, then come back here and refresh.</p>
+      </div>
+      {conns.length > 0 && (
+        <div className="card">
+          <h2>Connected Amazon accounts</h2>
+          <table>
+            <thead><tr><th>Account</th><th>Region</th><th>Marketplaces</th><th>Last sync</th><th></th></tr></thead>
+            <tbody>
+              {conns.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.store_name ?? c.selling_partner_id}<div className="hint">{c.selling_partner_id}</div></td>
+                  <td>{REGION_NAMES[c.region]}</td>
+                  <td>{c.marketplaces.map((m) => m.name).join(", ") || "–"}</td>
+                  <td>{when(c.last_sync_at)}{c.last_error && <div className="hint">{c.last_error.slice(0, 160)}</div>}</td>
+                  <td>
+                    <form action={disconnectAmazon}>
+                      <input type="hidden" name="connection" value={c.id} />
+                      <button type="submit" className="ghost">Disconnect</button>
                     </form>
                   </td>
                 </tr>
