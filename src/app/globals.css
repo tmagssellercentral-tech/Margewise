@@ -406,3 +406,26 @@ button.danger { background: transparent; color: var(--neg); border: 1px solid va
 .checks { display: grid; gap: 6px; margin: 8px 0 12px; }
 .check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .check .hint { font-weight: 400; }
+
+/* Cohorts */
+table.cohort td { font-size: 13px; }
+table.cohort td.payback { outline: 2px solid var(--brand); outline-offset: -2px; font-weight: 700; }
+
+/* Profit simulator */
+.sim { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 14px; align-items: start; }
+.sim .panel + .panel { margin-top: 0; }
+@media (max-width: 900px) { .sim { grid-template-columns: 1fr; } }
+.sim .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.sim .presets button { font-size: 12px; padding: 5px 9px; }
+.sim .levers { display: grid; gap: 14px; }
+.sim .levers label { display: grid; gap: 4px; }
+.sim .levers label > span { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+.sim .levers small { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+.sim input[type=range] { width: 100%; accent-color: var(--brand); }
+.sim .up { color: var(--pos); }
+.sim .down { color: var(--neg); }
+.sim .simhead { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.sim .simhead div { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+.sim .simhead span { display: block; font-size: 12px; color: var(--muted); }
+.sim .simhead b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.sim tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
