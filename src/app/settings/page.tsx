@@ -493,7 +493,7 @@ async function MarketplacesTab() {
           Connect each Amazon seller account you run. Margewise asks for <b>read-only</b> access to orders, fees, refunds, settlements and
           inventory, so it can show true profit per product and marketplace. It never changes listings, prices or stock, and doesn&apos;t
           read buyer names or addresses. One connection covers every marketplace in a region; if you sell in more than one region (for example
-          the US and the UAE), connect each one.
+          the US and the UAE), connect each one. Amazon orders count toward your plan&apos;s monthly order limit, the same as Shopify orders.
         </p>
         {amazonConnectAvailable() ? (
           <form action="/api/oauth/amazon/start" method="get" target="_blank" className="rowform">
