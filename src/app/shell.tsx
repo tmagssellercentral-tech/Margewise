@@ -7,6 +7,7 @@ const NAV: { href: string; key: string; label: string; icon: string; preview?: b
   { href: "/expenses", key: "expenses", label: "Expenses", icon: "M7 3h10l2 3v15l-3-2-2 2-2-2-2 2-2-2-3 2V6zM9 9h6M9 13h6" },
   { href: "/products", key: "products", label: "Products", icon: "M20 7 12 3 4 7v10l8 4 8-4zM4 7l8 4 8-4M12 11v10" },
   { href: "/customers", key: "customers", label: "Customers", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", preview: true },
+  { href: "/amazon", key: "amazon", label: "Amazon", icon: "M4 7h16l-1.5 10a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7zM9 7V5a3 3 0 0 1 6 0v2M7 21c3 1.5 7 1.5 10 0", preview: true },
   { href: "/forecast", key: "forecast", label: "Forecast", icon: "M3 17l6-6 4 4 8-8M15 7h6v6", preview: true },
   { href: "/marketing", key: "marketing", label: "Marketing", icon: "M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zm13-3a5 5 0 0 1 0 8m2.5-10.5a8.5 8.5 0 0 1 0 13" },
   { href: "/orders", key: "orders", label: "Orders", icon: "M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zM4 6h16M9 10a3 3 0 0 0 6 0" },
