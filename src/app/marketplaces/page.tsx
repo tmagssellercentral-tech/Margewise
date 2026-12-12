@@ -49,7 +49,7 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
           <div className="kpis six">
             <Kpi hero label="Profit after ads" value={M(t.profitAfterAds)} sub={t.sales ? `${pct(t.profitAfterAds / t.sales)} of sales` : undefined} />
             <Kpi label="Sales" value={M(t.sales + t.promotions)} sub={`${t.orders} orders · ${t.units} units`} />
-            <Kpi label={`${name} fees`} value={M(-(t.fees + t.accountFees))} sub={t.sales ? `${pct(-(t.fees + t.accountFees) / t.sales)} of sales` : undefined} />
+            <Kpi label={`${name} fees`} value={M(-(t.fees + t.accountFees + (t.inbound ?? 0)))} sub={t.sales ? `${pct(-(t.fees + t.accountFees + (t.inbound ?? 0)) / t.sales)} of sales` : undefined} />
             <Kpi label="Refunds" value={M(-t.refunds)} />
             <Kpi label="Product cost" value={M(t.cogs)} sub={r.missingCost.length ? `${r.missingCost.length} SKUs without a cost` : undefined} />
             <Kpi label={`${name} ads`} value={M(t.ads)} sub={r.adsSource === "api" ? "daily spend from Amazon Ads" : channel === "takealot" ? "ad credit bought" : "Sponsored Products, as invoiced"} />
@@ -63,7 +63,8 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
                 <tr><td>Promotions</td><td>{M(t.promotions)}</td></tr>
                 <tr><td>Refunds</td><td>{M(t.refunds)}</td></tr>
                 <tr><td>{channel === "takealot" ? "Takealot fees on orders (success, fulfilment, courier collection)" : "Amazon fees on orders (referral, fulfilment, closing)"}</td><td>{M(t.fees)}</td></tr>
-                <tr><td>Account fees (subscription, storage)</td><td>{M(t.accountFees)}</td></tr>
+                <tr><td>Account fees (subscription, storage{channel === "takealot" ? ", removals, penalties" : ""})</td><td>{M(t.accountFees)}</td></tr>
+                {t.inbound ? <tr><td>Inbound shipping to Takealot (TCS collections to their DCs)</td><td>{M(t.inbound)}</td></tr> : null}
                 <tr><td>Reimbursements and adjustments</td><td>{M(t.reimbursements)}</td></tr>
                 <tr><td>Product cost</td><td>{M(-t.cogs)}</td></tr>
                 <tr><td><b>Profit before ads</b></td><td><b>{M(t.profit)}</b></td></tr>

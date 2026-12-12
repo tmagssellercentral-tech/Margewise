@@ -23,7 +23,7 @@ export interface AmazonLine {
 }
 export interface AmazonReport {
   connected: boolean; lastSync: string | null;
-  total: AmazonLine & { ads: number; accountFees: number; reimbursements: number; profitAfterAds: number; grossSales: number; adSales: number };
+  total: AmazonLine & { ads: number; accountFees: number; reimbursements: number; profitAfterAds: number; grossSales: number; adSales: number; inbound?: number };
   adsSource: "api" | "invoices";
   campaigns: { key: string; product: string; cost: number; sales: number; orders: number }[];
   markets: AmazonLine[]; skus: AmazonLine[]; missingCost: string[];

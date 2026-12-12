@@ -190,7 +190,7 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
     sales.push(...(data ?? []));
     if ((data ?? []).length < 1000) break;
   }
-  const { data: txns } = await db().from("takealot_transactions").select("created_at, transaction_type, amount_incl_vat, vat_multiplier")
+  const { data: txns } = await db().from("takealot_transactions").select("created_at, transaction_type, amount_incl_vat, vat_multiplier, reference")
     .eq("shop_id", shop.id).gte("created_at", addDays(from, -1)).lte("created_at", addDays(to, 2)).limit(20000);
 
   const { config, costOverrides } = await loadConfig(shop);
@@ -203,7 +203,7 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
   }
   const costOf = (sku: string) => costOverrides.get(sku) ?? lastCost.get(sku) ?? null;
 
-  const total = { ...blank("total"), ads: 0, accountFees: 0, reimbursements: 0, profitAfterAds: 0, grossSales: 0, adSales: 0 };
+  const total = { ...blank("total"), ads: 0, accountFees: 0, reimbursements: 0, profitAfterAds: 0, grossSales: 0, adSales: 0, inbound: 0 };
   const bySku = new Map<string, AmazonLine>();
   const orders = new Map<string, Set<string>>();
   const missing = new Set<string>();
@@ -256,6 +256,8 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
     const signed = type.startsWith("charge") ? -Math.abs(amt) : type.startsWith("payment") ? Math.abs(amt) : amt;
     if (type === "charge-ad-credit-purchase") { total.ads += -signed; day(d).ads += -signed; }
     else if (/stock-loss|return-dispute/.test(type)) { total.reimbursements += signed; day(d).other += signed; }
+    // "TCS - …" manual charges: Takealot's courier collecting stock from the seller's warehouse for its DCs.
+    else if (/^charge-manual|^reversal-manual/.test(type) && /^TCS\b/i.test(String(t.reference ?? ""))) { total.inbound += signed; day(d).other += signed; }
     else { total.accountFees += signed; day(d).other += signed; }
   }
 
@@ -265,7 +267,7 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
     return l;
   };
   finish(total);
-  total.profit += total.accountFees + total.reimbursements;
+  total.profit += total.accountFees + total.reimbursements + total.inbound;
   total.profitAfterAds = total.profit - total.ads;
   return {
     connected: !!conn, lastSync: conn?.last_sync_at ?? null, total, adsSource: "invoices", campaigns: [],

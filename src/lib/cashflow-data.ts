@@ -94,7 +94,7 @@ export async function cashflowData(shop: Shop): Promise<CfData> {
     const g = r.total.grossSales;
     channels.push({
       key: "takealot", name: "Takealot", delay: 2,
-      feePct: g ? +(-(r.total.fees + r.total.accountFees) * vatUp / g).toFixed(4) : 0.2,
+      feePct: g ? +(-(r.total.fees + r.total.accountFees + (r.total.inbound ?? 0)) * vatUp / g).toFixed(4) : 0.2,
       refundPct: g ? +(-r.total.refunds * vatUp / g).toFixed(4) : 0.02,
     });
     priorSales.takealot = tw;
