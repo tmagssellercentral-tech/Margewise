@@ -3,7 +3,7 @@ import { pageMeta } from "../seo";
 
 export const metadata = pageMeta("/privacy", "Privacy policy", "How Margewise collects, uses, stores and deletes Shopify store and advertising data.");
 
-const UPDATED = "10 December 2026";
+const UPDATED = "12 December 2026";
 
 export default function Privacy() {
   return (
@@ -136,6 +136,15 @@ export default function Privacy() {
         <li><b>Uninstall or request:</b> uninstalling Margewise from Shopify deletes all of the store&apos;s data, including Amazon data, within 48 hours of Shopify&apos;s deletion request. Email {SUPPORT} to have Amazon data deleted at any time; we confirm within 30 days.</li>
       </ul>
       <p>Our handling of Amazon data follows Amazon&apos;s Acceptable Use Policy and Data Protection Policy for Selling Partner API developers.</p>
+
+      <h2 id="takealot-data">Takealot seller data</h2>
+      <p>
+        When a merchant connects Takealot, they give Margewise an API key they create in the Takealot Seller Portal. We use it only to read
+        that merchant&apos;s own sales (order and item IDs, dates, SKUs, quantities, prices, status and Takealot&apos;s fees) and their
+        account transactions (fees, payments and ad credit), to calculate their profit. Takealot doesn&apos;t give us customer names or
+        addresses. The key is stored encrypted and never changes anything on Takealot. Disconnecting Takealot deletes the key and the Takealot
+        data straight away.
+      </p>
 
       <h2>Requests from shoppers</h2>
       <p>
