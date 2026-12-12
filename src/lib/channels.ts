@@ -1,6 +1,6 @@
 // Sales channels on the Overview and P&L: the Shopify store, each connected marketplace, and the
 // combined company position. Fixed costs belong to the company as a whole, so they appear only in
-// the combined view (and in the Shopify view when no marketplace is connected, as before).
+// the Total view (and in the Shopify view when no marketplace is connected, as before).
 
 import { db, type Shop } from "./db";
 import { amazonReport } from "./amazon-report";
@@ -9,7 +9,7 @@ import type { RangeData } from "./report";
 import type { Totals } from "./engine";
 
 export type Channel = "all" | "shopify" | "amazon";
-export const CHANNEL_LABEL: Record<Channel, string> = { all: "Combined", shopify: "Shopify store", amazon: "Amazon" };
+export const CHANNEL_LABEL: Record<Channel, string> = { all: "Total", shopify: "Shopify store", amazon: "Amazon" };
 
 /** Marketplaces this store has connected (only Amazon so far). */
 export async function connectedMarketplaces(shop: Shop): Promise<Channel[]> {
@@ -80,7 +80,7 @@ export async function amazonRange(shop: Shop, from: string, to: string, base: Ra
 /** The range as the chosen channel sees it. `shopify` is the store's own computeRange result. */
 export async function forChannel(shop: Shop, channel: Channel, from: string, to: string, shopify: RangeData): Promise<RangeData> {
   if (channel === "shopify") {
-    // Fixed costs move to the combined view once a marketplace is connected.
+    // Fixed costs move to the Total view once a marketplace is connected.
     const noFixed = (t: Totals): Totals => ({ ...t, fixedCosts: 0, netProfit: t.profitAfterAds });
     return { ...shopify, total: noFixed(shopify.total), daily: shopify.daily.map((d) => ({ ...d, ...noFixed(d) })), fixedCosts: [] } as RangeData;
   }

@@ -24,7 +24,7 @@ const pname = (p: string) => PLATFORM[p] ?? p.replace(/_/g, " ");
 export default async function Overview({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const { shop, today, range, cur, prev, lastSync, demo, channel, markets } = await getReport(sp, "30d", true, true);
-  // With a marketplace connected: Combined (whole business, incl. fixed costs), the Shopify store, or a marketplace.
+  // With a marketplace connected: Total (whole business, incl. fixed costs), the Shopify store, or a marketplace.
   const segment = markets.length > 0 && channel !== "all";
   const chq = markets.length ? `&channel=${channel}` : "";
   const t = cur.total, p = prev?.total;
@@ -83,7 +83,7 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
 
       <section className="kpis">
         <Kpi hero label={hasFixed ? "Net profit" : "Profit after ads"} value={M(profit)} delta={change(profit, prevProfit)}
-          sub={<>{pct(t.netRevenue ? profit / t.netRevenue : null)} margin{!hasFixed && <> · before fixed costs{segment && <> (in Combined)</>}</>}</>} />
+          sub={<>{pct(t.netRevenue ? profit / t.netRevenue : null)} margin{!hasFixed && <> · before fixed costs{segment && <> (in Total)</>}</>}</>} />
         <Kpi label="Net revenue" value={M(t.netRevenue)} delta={change(t.netRevenue, p?.netRevenue)} sub="ex VAT, after refunds" />
         <Kpi label="Total costs" value={M(costs)} delta={change(costs, prevCosts)} goodWhenUp={false} sub={pct(t.netRevenue ? costs / t.netRevenue : null, 0) + " of revenue"} />
         <Kpi label="Orders" value={t.orders.toLocaleString("en-US")} delta={change(t.orders, p?.orders)} sub={`${M(aov)} average order`} />

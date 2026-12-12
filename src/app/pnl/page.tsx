@@ -76,7 +76,7 @@ export default async function Pnl({ searchParams }: { searchParams: SP }) {
         <p className="note">
           Revenue and costs are ex VAT. Contribution is what orders earn before ads; net profit is after ads and the fixed costs you&apos;ve entered.
           It doesn&apos;t include tax on profit, interest, depreciation or stock movements, so it&apos;s a management view, not statutory accounts.
-          {segment && " Fixed costs belong to the whole business, so they appear only in the Combined view; net profit here is profit after ads."}
+          {segment && " Fixed costs belong to the whole business, so they appear only in the Total view; net profit here is profit after ads."}
           {markets.includes("amazon") && channel !== "shopify" && " Amazon sales and fees are dated when Amazon posts them (a sale when it ships)."}
         </p>
       </div>

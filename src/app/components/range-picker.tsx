@@ -12,7 +12,7 @@ const PRESETS = [
 export function RangePicker({ current, from, to, max }: { current: string; from: string; to: string; max: string }) {
   const router = useRouter();
   const path = usePathname();
-  // Keep the chosen sales channel (Combined, Shopify, Amazon) when the dates change.
+  // Keep the chosen sales channel (Total, Shopify, Amazon) when the dates change.
   const ch = useSearchParams().get("channel");
   const keep = ch ? `&channel=${encodeURIComponent(ch)}` : "";
   const [mode, setMode] = useState(current);
