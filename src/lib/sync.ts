@@ -165,7 +165,7 @@ export async function syncCustomerHistory(shop: Shop, budgetMs = 240_000) {
   }
 }
 
-export type AdPlatform = "meta" | "google" | "tiktok" | "pinterest" | "snapchat";
+export type AdPlatform = "meta" | "google" | "tiktok" | "pinterest" | "snapchat" | "microsoft";
 
 /** Store one platform's campaign spend for a window, replacing what was there. */
 export async function syncAds(shop: Shop, platform: AdPlatform, from: string, to: string, fetch: () => Promise<CampaignDay[]>) {

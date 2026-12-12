@@ -18,6 +18,7 @@ import { googleConnectAvailable, googleLoginUrl } from "@/lib/google-connect";
 import { tiktokConnectAvailable, tiktokLoginUrl } from "@/lib/tiktok-connect";
 import { pinterestConnectAvailable, pinterestLoginUrl } from "@/lib/pinterest-connect";
 import { snapchatConnectAvailable, snapchatLoginUrl } from "@/lib/snapchat-connect";
+import { microsoftConnectAvailable, microsoftLoginUrl } from "@/lib/microsoft-connect";
 import { chooseAdAccounts, disconnectAds, saveDailyEmail, saveReferralCode, sendTestEmail, syncAdsNow } from "./actions";
 import { referralFor } from "@/lib/affiliates";
 import { MAX_RECIPIENTS, SEND_HOUR } from "@/lib/daily-email";
@@ -382,10 +383,10 @@ async function AdsTab() {
     m.days.add(u.date);
     months.set(k, m);
   }
-  const [meta, google, tiktok, pinterest, snapchat] = shop.is_owner === false
-    ? await Promise.all(["meta", "google", "tiktok", "pinterest", "snapchat"].map((p) => getConnection(shop.id, p)))
-    : [null, null, null, null, null];
-  const conns = { meta, google, tiktok, pinterest, snapchat } as Record<string, typeof meta>;
+  const [meta, google, tiktok, pinterest, snapchat, microsoft] = shop.is_owner === false
+    ? await Promise.all(["meta", "google", "tiktok", "pinterest", "snapchat", "microsoft"].map((p) => getConnection(shop.id, p)))
+    : [null, null, null, null, null, null];
+  const conns = { meta, google, tiktok, pinterest, snapchat, microsoft } as Record<string, typeof meta>;
   const connected = (p: string) => (conns[p]?.account_ids.length ?? 0) > 0;
   const signedInOnly = (p: string) => shop.is_owner === false && !!conns[p] && !connected(p);
   return (
@@ -414,6 +415,11 @@ async function AdsTab() {
             available={snapchatConnectAvailable()} loginUrl={snapchatLoginUrl(shop.id)} who="Snapchat account"
             intro={<>Sign in with the Snapchat account that manages your Snapchat Ads. Margewise reads daily spend and purchase value per
               campaign from your ad accounts, and never creates or changes ads. The sign-in opens in a new tab.</>} />
+          <ConnectCard platform="microsoft" title="Microsoft Ads (Bing)" conn={microsoft} timezone={shop.timezone}
+            available={microsoftConnectAvailable()} loginUrl={microsoftLoginUrl(shop.id)} who="Microsoft account"
+            intro={<>Sign in with the Microsoft account that manages your Microsoft Advertising and choose the ad accounts for this store.
+              Margewise only reads reports: daily spend and conversion revenue per campaign. It never creates or changes campaigns,
+              bids or budgets. The sign-in opens in a new tab.</>} />
         </>
       )}
       <div className="card">

@@ -28,7 +28,7 @@ export default function Privacy() {
         <li><b>Orders</b>: order number and date, line items, quantities, prices, discounts, shipping charged, tax, refunds, payment method and payment fees, and the shipping country.</li>
         <li><b>Customers</b>: only Shopify&apos;s internal customer number for each order, so we can tell new customers from returning ones. We do not store customer names, email addresses, phone numbers or street addresses.</li>
         <li><b>Products</b>: SKUs, titles and the unit cost recorded in Shopify.</li>
-        <li><b>Advertising data</b> from ad accounts the merchant connects (such as Meta, Google, TikTok, Pinterest and Snapchat): daily spend and conversion value per campaign. We read this data only; we never change ads.</li>
+        <li><b>Advertising data</b> from ad accounts the merchant connects (such as Meta, Google, TikTok, Pinterest, Snapchat and Microsoft Advertising): daily spend and conversion value per campaign. We read this data only; we never change ads.</li>
         <li><b>Settings the merchant enters</b>: costs, fee rules, courier rates, fixed expenses and uploaded files such as courier invoices.</li>
         <li><b>Account contact</b>: the email address the merchant uses to contact us or to receive reports.</li>
       </ul>
