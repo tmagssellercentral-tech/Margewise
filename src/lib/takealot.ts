@@ -207,9 +207,9 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
   const bySku = new Map<string, AmazonLine>();
   const orders = new Map<string, Set<string>>();
   const missing = new Set<string>();
-  type Day = { orders: Set<string>; net: number; incl: number; gross: number; cogs: number; fees: number; other: number; ads: number };
+  type Day = { orders: Set<string>; net: number; refunds: number; incl: number; gross: number; cogs: number; fees: number; other: number; ads: number };
   const dayMap = new Map<string, Day>();
-  const day = (d: string) => dayMap.get(d) ?? dayMap.set(d, { orders: new Set(), net: 0, incl: 0, gross: 0, cogs: 0, fees: 0, other: 0, ads: 0 }).get(d)!;
+  const day = (d: string) => dayMap.get(d) ?? dayMap.set(d, { orders: new Set(), net: 0, refunds: 0, incl: 0, gross: 0, cogs: 0, fees: 0, other: 0, ads: 0 }).get(d)!;
 
   for (const s of sales) {
     const kind = saleKind(s.sale_status as string);
@@ -237,6 +237,7 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
     total.grossSales += grossIncl;
     const dd = day(String(s.order_date));
     dd.gross += grossIncl; dd.incl += kind === "returned" ? 0 : grossIncl; dd.net += kind === "returned" ? 0 : sale;
+    if (kind === "returned") dd.refunds += sale;
     dd.cogs += cogs; dd.fees += fees;
     if (s.order_id) {
       dd.orders.add(String(s.order_id));
@@ -275,6 +276,6 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
     skus: [...bySku.values()].map(finish).sort((a, b) => b.sales - a.sales),
     missingCost: [...missing],
     days: [...dayMap.entries()].sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, d]) => ({ date, orders: d.orders.size, net: d.net, incl: d.incl, gross: d.gross, cogs: d.cogs, fees: d.fees, other: d.other, ads: d.ads })),
+      .map(([date, d]) => ({ date, orders: d.orders.size, net: d.net, refunds: d.refunds, incl: d.incl, gross: d.gross, cogs: d.cogs, fees: d.fees, other: d.other, ads: d.ads })),
   };
 }

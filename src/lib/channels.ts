@@ -49,7 +49,7 @@ function finishTotals(t: Omit<Totals, "contribution" | "profitAfterAds" | "netPr
 function sumTotals(a: Totals, b: Totals, withFixed: boolean): Totals {
   const k = (f: keyof Totals) => Number(a[f] ?? 0) + Number(b[f] ?? 0);
   return finishTotals({
-    orders: k("orders"), revenueIncl: k("revenueIncl"), netRevenue: k("netRevenue"), cogs: k("cogs"), paymentFees: k("paymentFees"),
+    orders: k("orders"), revenueIncl: k("revenueIncl"), netRevenue: k("netRevenue"), refunds: k("refunds"), cogs: k("cogs"), paymentFees: k("paymentFees"),
     courier: k("courier"), returnsCost: k("returnsCost"), packaging: k("packaging"), marketplaceFees: k("marketplaceFees"),
     adSpend: k("adSpend"), fixedCosts: withFixed ? k("fixedCosts") : 0,
     missingCostSkus: [...new Set([...a.missingCostSkus, ...b.missingCostSkus])],
@@ -65,7 +65,7 @@ export async function marketRange(shop: Shop, market: Market, from: string, to: 
   const r = await MARKET_REPORT[market](shop, from, to);
   const byDay = new Map(r.days.map((d) => [d.date, d]));
   const dayTotals = (d?: (typeof r.days)[number]): Totals => d ? finishTotals({
-    orders: d.orders, revenueIncl: r2(d.incl), netRevenue: r2(d.net), cogs: r2(d.cogs), paymentFees: 0, courier: 0, returnsCost: 0, packaging: 0,
+    orders: d.orders, revenueIncl: r2(d.incl), netRevenue: r2(d.net), refunds: r2(d.refunds), cogs: r2(d.cogs), paymentFees: 0, courier: 0, returnsCost: 0, packaging: 0,
     marketplaceFees: r2(-(d.fees + d.other)), adSpend: r2(d.ads), fixedCosts: 0, missingCostSkus: [],
   }) : zero();
   const daily = daysBetween(from, to).map((date) => ({ date, ...dayTotals(byDay.get(date)) }));

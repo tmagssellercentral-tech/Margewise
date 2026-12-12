@@ -29,7 +29,7 @@ export interface AmazonReport {
   markets: AmazonLine[]; skus: AmazonLine[]; missingCost: string[];
   /** Per day, for the Overview and P&L: net = sales + promotions + refunds (ex VAT where stripped), incl = the same incl. VAT,
    *  fees = order fees (negative), other = account fees and reimbursements (net), ads = ad cost. */
-  days: { date: string; orders: number; net: number; incl: number; gross: number; cogs: number; fees: number; other: number; ads: number }[];
+  days: { date: string; orders: number; net: number; refunds: number; incl: number; gross: number; cogs: number; fees: number; other: number; ads: number }[];
 }
 
 const blank = (key: string): AmazonLine => ({ key, units: 0, orders: 0, sales: 0, promotions: 0, refunds: 0, fees: 0, cogs: 0, profit: 0, costKnown: true });
@@ -68,9 +68,9 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
   const markets = new Map<string, AmazonLine>(), bySku = new Map<string, AmazonLine>();
   const orders = new Map<string, Set<string>>();
   const missing = new Set<string>();
-  type Day = { orders: Set<string>; net: number; incl: number; gross: number; cogs: number; fees: number; other: number; ads: number };
+  type Day = { orders: Set<string>; net: number; refunds: number; incl: number; gross: number; cogs: number; fees: number; other: number; ads: number };
   const dayMap = new Map<string, Day>();
-  const day = (d: string) => dayMap.get(d) ?? dayMap.set(d, { orders: new Set(), net: 0, incl: 0, gross: 0, cogs: 0, fees: 0, other: 0, ads: 0 }).get(d)!;
+  const day = (d: string) => dayMap.get(d) ?? dayMap.set(d, { orders: new Set(), net: 0, refunds: 0, incl: 0, gross: 0, cogs: 0, fees: 0, other: 0, ads: 0 }).get(d)!;
 
   for (const r of inRange) {
     const rate = fx(r.currency as string, r.date);
@@ -102,6 +102,7 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
       l.fees += fees; l.cogs += cogs;
     }
     dd.net += sales + promos; dd.incl += n("sales") + n("promotions");
+    if (kind === "refund") dd.refunds += -(sales + promos);
     if (kind === "sale") dd.gross += n("sales") + n("promotions"); dd.cogs += cogs; dd.fees += fees;
     if (kind === "sale" && r.order_id) dd.orders.add(String(r.order_id));
     if (kind === "sale" && r.order_id) for (const k of ["total", mk, sk]) (orders.get(k) ?? orders.set(k, new Set()).get(k)!).add(String(r.order_id));
@@ -144,6 +145,6 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
     skus: [...bySku.values()].map(finish).sort((a, b) => b.sales - a.sales),
     missingCost: [...missing],
     days: [...dayMap.entries()].sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, d]) => ({ date, orders: d.orders.size, net: d.net, incl: d.incl, gross: d.gross, cogs: d.cogs, fees: d.fees, other: d.other, ads: d.ads })),
+      .map(([date, d]) => ({ date, orders: d.orders.size, net: d.net, refunds: d.refunds, incl: d.incl, gross: d.gross, cogs: d.cogs, fees: d.fees, other: d.other, ads: d.ads })),
   };
 }

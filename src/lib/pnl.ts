@@ -85,6 +85,8 @@ export function buildPnl(cols: PnlInput[]): PnlRow[] {
   const t = (k: keyof Totals) => sum((c) => Number(c.total[k] ?? 0));
 
   const revenue = t("netRevenue");
+  const refunds = t("refunds");
+  const grossSales = revenue.map((v, i) => v + refunds[i]);
   const cogs = t("cogs");
   const gross = revenue.map((v, i) => v - cogs[i]);
   const contribution = t("contribution");
@@ -111,6 +113,8 @@ export function buildPnl(cols: PnlInput[]): PnlRow[] {
     .filter((r) => r.values.some((v) => Math.abs(v ?? 0) > 0.005));
 
   return [
+    { key: "gross-sales", label: "Gross sales (ex VAT)", kind: "line", values: grossSales },
+    { key: "refunds", label: "Refunds and returns", kind: "line", negative: true, values: refunds },
     { key: "revenue", label: "Net revenue (ex VAT, after refunds)", kind: "subtotal", values: revenue },
     { key: "cogs", label: "Product cost", kind: "line", negative: true, values: cogs },
     { key: "gross", label: "Gross profit", kind: "subtotal", values: gross },
@@ -119,7 +123,7 @@ export function buildPnl(cols: PnlInput[]): PnlRow[] {
     { key: "fees", label: "Payment fees", kind: "line", negative: true, values: t("paymentFees") },
     { key: "courier", label: "Courier", kind: "line", negative: true, values: t("courier") },
     { key: "packaging", label: "Packaging & fulfilment", kind: "line", negative: true, values: t("packaging") },
-    { key: "returns", label: "Returns", kind: "line", negative: true, values: t("returnsCost") },
+    { key: "returns", label: "Return shipping & handling", kind: "line", negative: true, values: t("returnsCost") },
     ...(cols.some((c) => c.total.marketplaceFees) ? [{ key: "marketplace-fees", label: "Marketplace fees (commission, fulfilment, storage)", kind: "line" as const, negative: true, values: t("marketplaceFees") }] : []),
     { key: "contribution", label: "Contribution (before ads)", kind: "subtotal", values: contribution },
     { key: "contribution-margin", label: "Contribution margin", kind: "ratio", values: ratio(contribution, revenue) },

@@ -582,7 +582,7 @@ async function MarketplacesTab() {
             <p className="hint">
               In the Takealot Seller Portal, go to <b>Settings → API Access</b> and create an API key, then paste it here. Takealot allows only one
               active key per seller account: if another tool already uses your key, creating a new one switches that tool off, so copy the existing
-              key instead if you have it.
+              key instead if you have it. <a href="https://margewise.io/help/takealot" target="_blank" rel="noopener">Step-by-step guide →</a>
             </p>
             <div className="rowform">
               <input name="api_key" type="password" autoComplete="off" placeholder="Takealot API key" required aria-label="Takealot API key" />

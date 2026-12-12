@@ -96,6 +96,8 @@ export interface LineResult {
   quantity: number;
   share: number;
   netRevenue: number;
+  /** Refunds given back, ex VAT (positive); gross sales = netRevenue + refunds. */
+  refunds?: number;
   cogs: number;
   paymentFee: number;
   courier: number;
@@ -110,6 +112,8 @@ export interface OrderResult {
   totalIncl: number;
   bulky: boolean;
   netRevenue: number;
+  /** Refunds given back, ex VAT (positive); gross sales = netRevenue + refunds. */
+  refunds?: number;
   cogs: number;
   paymentFee: number;
   courier: number;
@@ -125,6 +129,8 @@ export interface Totals {
   orders: number;
   revenueIncl: number;
   netRevenue: number;
+  /** Refunds given back, ex VAT (positive); gross sales = netRevenue + refunds. */
+  refunds?: number;
   cogs: number;
   paymentFees: number;
   courier: number;
@@ -228,6 +234,7 @@ export function computeOrder(
     const netRevenue = shopifyTax
       ? (share * totalIncl - refund) * (1 - taxShare)
       : (l.lineTotalIncl + ship - refund) / div;
+    const refunds = shopifyTax ? refund * (1 - taxShare) : refund / div;
     if (l.unitCost == null && l.sku) missing.push(l.sku);
     const cogs = stockComesBack ? 0 : l.quantity * (l.unitCost ?? 0);
     const lp = (paymentFee + txnFee) * share;
@@ -240,6 +247,7 @@ export function computeOrder(
       quantity: l.quantity,
       share,
       netRevenue,
+      refunds,
       cogs,
       paymentFee: lp,
       courier: lc,
@@ -256,6 +264,7 @@ export function computeOrder(
     totalIncl,
     bulky,
     netRevenue: sum("netRevenue"),
+    refunds: sum("refunds"),
     cogs: sum("cogs"),
     paymentFee: sum("paymentFee"),
     courier: sum("courier"),
@@ -304,6 +313,7 @@ export function totals(results: OrderResult[], adSpendRaw: number, c: ShopConfig
     orders: results.length,
     revenueIncl: round2(revenueIncl),
     netRevenue: round2(s((r) => r.netRevenue)),
+    refunds: round2(s((r) => r.refunds ?? 0)),
     cogs: round2(s((r) => r.cogs)),
     paymentFees: round2(s((r) => r.paymentFee)),
     courier: round2(s((r) => r.courier)),
@@ -327,6 +337,8 @@ export interface ProductRow {
   title: string | null;
   units: number;
   netRevenue: number;
+  /** Refunds given back, ex VAT (positive); gross sales = netRevenue + refunds. */
+  refunds?: number;
   cogs: number;
   contribution: number;
 }
