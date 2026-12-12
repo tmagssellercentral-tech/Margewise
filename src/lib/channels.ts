@@ -3,18 +3,28 @@
 // the Total view (and in the Shopify view when no marketplace is connected, as before).
 
 import { db, type Shop } from "./db";
-import { amazonReport } from "./amazon-report";
+import { amazonReport, type AmazonReport } from "./amazon-report";
+import { takealotReport } from "./takealot";
 import { daysBetween } from "./dates";
 import type { RangeData } from "./report";
 import type { Totals } from "./engine";
 
-export type Channel = "all" | "shopify" | "amazon";
-export const CHANNEL_LABEL: Record<Channel, string> = { all: "Total", shopify: "Shopify store", amazon: "Amazon" };
+export type Market = "amazon" | "takealot";
+export type Channel = "all" | "shopify" | Market;
+export const CHANNEL_LABEL: Record<Channel, string> = { all: "Total", shopify: "Shopify store", amazon: "Amazon", takealot: "Takealot" };
 
-/** Marketplaces this store has connected (only Amazon so far). */
-export async function connectedMarketplaces(shop: Shop): Promise<Channel[]> {
-  const { count } = await db().from("amazon_connections").select("id", { count: "exact", head: true }).eq("shop_id", shop.id);
-  return (count ?? 0) > 0 ? ["amazon"] : [];
+/** Marketplace reports, all in the same shape. */
+export const MARKET_REPORT: Record<Market, (shop: Shop, from: string, to: string) => Promise<AmazonReport>> = {
+  amazon: amazonReport, takealot: takealotReport,
+};
+
+/** Marketplaces this store has connected. */
+export async function connectedMarketplaces(shop: Shop): Promise<Market[]> {
+  const [{ count: a }, { count: t }] = await Promise.all([
+    db().from("amazon_connections").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
+    db().from("takealot_connections").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
+  ]);
+  return [...((a ?? 0) > 0 ? ["amazon" as const] : []), ...((t ?? 0) > 0 ? ["takealot" as const] : [])];
 }
 
 export function pickChannel(requested: string | undefined, markets: Channel[]): Channel {
@@ -50,9 +60,9 @@ const zero = (): Totals => finishTotals({
   orders: 0, revenueIncl: 0, netRevenue: 0, cogs: 0, paymentFees: 0, courier: 0, returnsCost: 0, packaging: 0, marketplaceFees: 0, adSpend: 0, fixedCosts: 0, missingCostSkus: [],
 });
 
-/** Amazon for a date range, in the same shape the pages read for the Shopify store. */
-export async function amazonRange(shop: Shop, from: string, to: string, base: RangeData): Promise<RangeData> {
-  const r = await amazonReport(shop, from, to);
+/** A marketplace for a date range, in the same shape the pages read for the Shopify store. */
+export async function marketRange(shop: Shop, market: Market, from: string, to: string, base: RangeData): Promise<RangeData> {
+  const r = await MARKET_REPORT[market](shop, from, to);
   const byDay = new Map(r.days.map((d) => [d.date, d]));
   const dayTotals = (d?: (typeof r.days)[number]): Totals => d ? finishTotals({
     orders: d.orders, revenueIncl: r2(d.incl), netRevenue: r2(d.net), cogs: r2(d.cogs), paymentFees: 0, courier: 0, returnsCost: 0, packaging: 0,
@@ -71,8 +81,8 @@ export async function amazonRange(shop: Shop, from: string, to: string, base: Ra
     products: r.skus.filter((s) => s.key !== "(order fees)").map((s) => ({
       sku: s.key, title: s.key, units: s.units, netRevenue: s.sales + s.promotions + s.refunds, cogs: s.cogs, contribution: s.profit,
     })).sort((a, b) => b.contribution - a.contribution),
-    platforms: total.adSpend > 0 ? [{ platform: "amazon", adCost: total.adSpend }] : [],
-    campaigns: r.campaigns.map((c) => ({ id: `amazon:${c.product}:${c.key}`, platform: "amazon", name: c.key, spend: c.cost, purchaseValue: c.sales, roas: c.cost > 0 ? c.sales / c.cost : null })),
+    platforms: total.adSpend > 0 ? [{ platform: market, adCost: total.adSpend }] : [],
+    campaigns: r.campaigns.map((c) => ({ id: `${market}:${c.product}:${c.key}`, platform: market, name: c.key, spend: c.cost, purchaseValue: c.sales, roas: c.cost > 0 ? c.sales / c.cost : null })),
     unmatchedGateways: [],
   } as RangeData;
 }
@@ -84,18 +94,34 @@ export async function forChannel(shop: Shop, channel: Channel, from: string, to:
     const noFixed = (t: Totals): Totals => ({ ...t, fixedCosts: 0, netProfit: t.profitAfterAds });
     return { ...shopify, total: noFixed(shopify.total), daily: shopify.daily.map((d) => ({ ...d, ...noFixed(d) })), fixedCosts: [] } as RangeData;
   }
-  const amazon = await amazonRange(shop, from, to, shopify);
-  if (channel === "amazon") return amazon;
-  const byDay = new Map(amazon.daily.map((d) => [d.date, d]));
-  return {
-    ...shopify,
-    total: sumTotals(shopify.total, amazon.total, true),
-    daily: shopify.daily.map((d) => {
-      const a = byDay.get(d.date);
-      return a ? { date: d.date, ...sumTotals(d, a, true) } : d;
-    }),
-    products: [...shopify.products, ...amazon.products].sort((a, b) => b.contribution - a.contribution),
-    platforms: [...shopify.platforms, ...amazon.platforms].sort((a, b) => b.adCost - a.adCost),
-    campaigns: [...shopify.campaigns, ...amazon.campaigns].sort((a, b) => b.spend - a.spend),
-  } as RangeData;
+  const markets = channel === "all" ? await connectedMarketplaces(shop) : [channel];
+  const parts = await Promise.all(markets.map((m) => marketRange(shop, m, from, to, shopify)));
+  if (channel !== "all") return parts[0];
+  let out = shopify;
+  for (const m of parts) {
+    const byDay = new Map(m.daily.map((d) => [d.date, d]));
+    out = {
+      ...out,
+      total: sumTotals(out.total, m.total, true),
+      daily: out.daily.map((d) => {
+        const a = byDay.get(d.date);
+        return a ? { date: d.date, ...sumTotals(d, a, true) } : d;
+      }),
+      products: mergeProducts(out.products, m.products),
+      platforms: [...out.platforms, ...m.platforms].sort((a, b) => b.adCost - a.adCost),
+      campaigns: [...out.campaigns, ...m.campaigns].sort((a, b) => b.spend - a.spend),
+    } as RangeData;
+  }
+  return out;
+}
+
+/** The same SKU sold on several channels shows as one product. */
+function mergeProducts(a: RangeData["products"], b: RangeData["products"]): RangeData["products"] {
+  const m = new Map(a.map((p) => [p.sku, { ...p }]));
+  for (const p of b) {
+    const x = m.get(p.sku);
+    if (x) { x.units += p.units; x.netRevenue += p.netRevenue; x.cogs += p.cogs; x.contribution += p.contribution; }
+    else m.set(p.sku, { ...p });
+  }
+  return [...m.values()].sort((x, y) => y.contribution - x.contribution);
 }

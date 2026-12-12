@@ -126,6 +126,13 @@ export async function costTemplate(shop: Shop): Promise<TemplateRow[]> {
     for (const e of data ?? []) { const r = get(e.sku, ""); r.units += Number(e.quantity ?? 0); tag(r, "Amazon"); }
     if ((data ?? []).length < 1000) break;
   }
+  for (let page = 0; ; page++) {
+    const { data, error } = await db().from("takealot_sales").select("sku, quantity, sale_status")
+      .eq("shop_id", shop.id).not("sku", "is", null).gte("order_date", since).order("order_item_id").range(page * 1000, page * 1000 + 999);
+    if (error) throw new Error(error.message);
+    for (const e of data ?? []) if (!/cancel/i.test(e.sale_status ?? "")) { const r = get(e.sku, ""); r.units += Number(e.quantity ?? 0); tag(r, "Takealot"); }
+    if ((data ?? []).length < 1000) break;
+  }
   for (const sku of costOverrides.keys()) get(sku, "");
   const missing = (r: TemplateRow) => r.yourCost == null && r.shopifyCost == null;
   return [...m.values()].sort((a, b) => Number(missing(b)) - Number(missing(a)) || b.units - a.units);

@@ -23,7 +23,7 @@ export interface CfData {
 
 const PLATFORM: Record<string, string> = {
   meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat", microsoft: "Microsoft", x: "X",
-  influencer: "influencers", manual: "other", amazon: "Amazon",
+  influencer: "influencers", manual: "other", amazon: "Amazon", takealot: "Takealot",
 };
 
 const HISTORY_WEEKS = 8;
@@ -83,10 +83,31 @@ export async function cashflowData(shop: Shop): Promise<CfData> {
     amazonAdsWeekly = Math.round(last28 / 4);
   }
 
+  // Takealot: paid out weekly for delivered orders, so roughly two weeks after the order.
+  let takealotAdsWeekly = 0;
+  const { count: tkCount } = await db().from("takealot_connections").select("id", { count: "exact", head: true }).eq("shop_id", shop.id);
+  if ((tkCount ?? 0) > 0) {
+    const { takealotReport } = await import("./takealot");
+    const r = await takealotReport(shop, histFrom, histTo);
+    const tw = Array(HISTORY_WEEKS).fill(0) as number[];
+    for (const d of r.days) { const i = weekIdx(d.date); if (i >= 0 && i < HISTORY_WEEKS) tw[i] += d.gross; }
+    const g = r.total.grossSales;
+    channels.push({
+      key: "takealot", name: "Takealot", delay: 2,
+      feePct: g ? +(-(r.total.fees + r.total.accountFees) * vatUp / g).toFixed(4) : 0.2,
+      refundPct: g ? +(-r.total.refunds * vatUp / g).toFixed(4) : 0.02,
+    });
+    priorSales.takealot = tw;
+    sales.takealot = Array(WEEKS).fill(Math.round(avgLast4(tw)));
+    const last28 = r.days.filter((d) => d.date >= addDaysYmd(start, -28)).reduce((s2, d) => s2 + d.ads, 0);
+    takealotAdsWeekly = Math.round(last28 / 4);
+  }
+
   // Ads: the average weekly spend of the last 4 weeks, per platform.
   const adByPlatform = new Map<string, number>();
   for (const a of ads ?? []) adByPlatform.set(a.platform, (adByPlatform.get(a.platform) ?? 0) + Number(a.spend));
   if (amazonAdsWeekly) adByPlatform.set("amazon", amazonAdsWeekly * 4);
+  if (takealotAdsWeekly) adByPlatform.set("takealot", takealotAdsWeekly * 4);
   const adRows: CfRowDef[] = [...adByPlatform.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
     .map(([p]) => ({ key: `ads_${p}`, label: `Advertising: ${PLATFORM[p] ?? p}`, group: "out", auto: true, hint: "Average of the last 4 weeks" }));
 

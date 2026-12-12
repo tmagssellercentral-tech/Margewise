@@ -541,3 +541,29 @@ async function _importCostFile(f: FormData) {
 export async function importCostFile(f: FormData) {
   await run(f, _importCostFile, "products");
 }
+
+async function _connectTakealot(f: FormData) {
+  const shop = await getShop();
+  const { connectTakealot, syncTakealot } = await import("@/lib/takealot");
+  await connectTakealot(shop.id, str(f, "api_key"));
+  const { after } = await import("next/server");
+  after(() => syncTakealot(shop, 45_000).catch((e) => console.error("takealot first load", e)));
+}
+
+async function _syncTakealotNow() {
+  const shop = await getShop();
+  const { syncTakealot } = await import("@/lib/takealot");
+  await syncTakealot(shop, 45_000);
+}
+
+async function _disconnectTakealot() {
+  const shop = await getShop();
+  // Removing the key also removes the Takealot data read with it.
+  await must(db().from("takealot_connections").delete().eq("shop_id", shop.id));
+  await must(db().from("takealot_sales").delete().eq("shop_id", shop.id));
+  await must(db().from("takealot_transactions").delete().eq("shop_id", shop.id));
+}
+
+export async function connectTakealotKey(f: FormData) { await run(f, _connectTakealot, "marketplaces"); }
+export async function syncTakealotNow(f: FormData) { await run(f, () => _syncTakealotNow(), "marketplaces"); }
+export async function disconnectTakealot(f: FormData) { await run(f, () => _disconnectTakealot(), "marketplaces"); }

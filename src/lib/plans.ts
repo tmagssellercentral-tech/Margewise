@@ -59,7 +59,10 @@ export async function usage(shop: Shop, today: string) {
   // Amazon orders count too: distinct orders that shipped (were charged) this month.
   const { data: amz } = await db().from("amazon_fin_events").select("order_id")
     .eq("shop_id", shop.id).eq("kind", "sale").gte("posted_at", today.slice(0, 8) + "01").limit(50000);
-  const orders = (count ?? 0) + new Set((amz ?? []).map((r) => r.order_id).filter(Boolean)).size;
+  const { data: tka } = await db().from("takealot_sales").select("order_id, sale_status")
+    .eq("shop_id", shop.id).gte("order_date", today.slice(0, 8) + "01").limit(50000);
+  const orders = (count ?? 0) + new Set((amz ?? []).map((r) => r.order_id).filter(Boolean)).size
+    + new Set((tka ?? []).filter((r) => !/cancel/i.test(r.sale_status ?? "")).map((r) => r.order_id).filter(Boolean)).size;
   const limit = plan.orderLimit;
   return {
     plan, orders, limit,

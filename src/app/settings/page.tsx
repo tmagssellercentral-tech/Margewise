@@ -25,7 +25,7 @@ import { previewEnabled } from "@/lib/preview";
 import { amazonConnections } from "@/lib/amazon-connect";
 import { amazonConnectAvailable, MARKETPLACES, REGION_NAMES } from "@/lib/amazon";
 import { makeState } from "@/lib/meta-connect";
-import { importCostFile } from "./actions";
+import { importCostFile, connectTakealotKey, syncTakealotNow, disconnectTakealot } from "./actions";
 import { chooseAdsProfiles, disconnectAmazon, disconnectAmazonAds, syncAmazonAdsNow, syncAmazonNow } from "./actions";
 import { amazonAdsAvailable, type AdsProfile } from "@/lib/amazon-ads";
 
@@ -505,6 +505,7 @@ async function MarketplacesTab() {
     );
   }
   const conns = await amazonConnections(shop.id);
+  const { data: tk } = await db().from("takealot_connections").select("seller_name, connected_at, last_sync_at, last_error").eq("shop_id", shop.id).maybeSingle();
   const { data: adsConns } = await db().from("amazon_ads_connections").select("id, region, profiles, profile_ids, last_sync_at, last_error").eq("shop_id", shop.id).order("connected_at");
   const state = makeState(shop.id, 60 * 60);
   const marketOptions = (["na", "eu", "fe"] as const).map((r) => (
@@ -562,6 +563,34 @@ async function MarketplacesTab() {
           </table>
         </div>
       )}
+      <div className="card form">
+        <h2>Takealot</h2>
+        <p className="hint">
+          See your Takealot sales, success and fulfilment fees, storage and other account fees, and ad credit next to your store. Margewise only reads
+          your data: it never changes offers, prices or stock.
+        </p>
+        {tk ? (
+          <>
+            <p className="hint"><b>{tk.seller_name ?? "Takealot account"}</b> · connected {when(tk.connected_at)} · last sync {when(tk.last_sync_at)}{tk.last_error ? ` · ${tk.last_error.slice(0, 160)}` : ""}</p>
+            <div className="rowform">
+              <form action={syncTakealotNow}><button type="submit" className="ghost">Sync now</button></form>
+              <form action={disconnectTakealot}><button type="submit" className="ghost">Disconnect</button></form>
+            </div>
+          </>
+        ) : (
+          <form action={connectTakealotKey}>
+            <p className="hint">
+              In the Takealot Seller Portal, go to <b>Settings → API Access</b> and create an API key, then paste it here. Takealot allows only one
+              active key per seller account: if another tool already uses your key, creating a new one switches that tool off, so copy the existing
+              key instead if you have it.
+            </p>
+            <div className="rowform">
+              <input name="api_key" type="password" autoComplete="off" placeholder="Takealot API key" required aria-label="Takealot API key" />
+              <button type="submit">Connect Takealot</button>
+            </div>
+          </form>
+        )}
+      </div>
       <div className="card form">
         <h2>Amazon Ads</h2>
         <p className="hint">
