@@ -75,7 +75,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </div>
           <div className="base">
             <span>© {new Date().getFullYear()} Margewise</span>
-            <span>Profit analytics for Shopify stores</span>
+            <span>Profit analytics for ecommerce sellers</span>
           </div>
         </div>
       </footer>
