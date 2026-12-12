@@ -37,8 +37,8 @@ export default async function Forecast({ searchParams }: { searchParams: Promise
       </nav>
       {tab === "cash" ? (
         !plan.cashflow ? (
-          <Locked shop={shop} title="13-week cash flow forecast" needs={PLANS.starter}
-            what="See your bank balance for each of the next 13 weeks, with marketplace payout delays, supplier payments and ad spend, and the first week you'd drop below your safety buffer. Available on the Starter plan and above." />
+          <Locked shop={shop} title="13-week cash flow forecast" needs={PLANS.growth}
+            what="See your bank balance for each of the next 13 weeks, with marketplace payout delays, supplier payments and ad spend, and the first week you'd drop below your safety buffer. Available on the Growth plan and above." />
         ) : <CashFlow data={await cashflowData(shop)} />
       ) : !plan.simulator ? (
         <Locked shop={shop} title="Profit simulator" needs={PLANS.starter}
