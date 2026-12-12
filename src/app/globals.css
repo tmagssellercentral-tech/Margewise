@@ -434,3 +434,32 @@ table.cohort td.payback { outline: 2px solid var(--brand); outline-offset: -2px;
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .channelselect select { height: 36px; padding: 0 30px 0 12px; border: 1px solid var(--line, #d9d6cc); border-radius: 8px; background: #fff; font: inherit; font-weight: 600; }
 .adsconn { border-top: 1px solid var(--line, #e3e0d6); padding-top: 12px; margin-top: 12px; }
+
+/* Forecast → Cash flow */
+.cashflow { display: grid; gap: 14px; }
+.cf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 800px) { .cf-grid { grid-template-columns: 1fr; } }
+.cf-grid label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.cf-grid small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.pctin { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; }
+.pctin input { width: 72px; }
+.cf-channels { border-collapse: collapse; font-size: 13px; }
+.cf-channels th, .cf-channels td { padding: 6px 14px 6px 0; text-align: left; }
+.cf-bars { display: grid; grid-template-columns: repeat(13, 1fr); gap: 6px; align-items: end; height: 180px; }
+.cf-bar { display: grid; grid-template-rows: 1fr auto; height: 100%; text-align: center; }
+.cf-bar small { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.cf-track { position: relative; background: var(--bg, #f3f1ea); border-radius: 6px 6px 0 0; }
+.cf-fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 6px 6px 0 0; background: var(--brand, #0f6b4f); }
+.cf-fill.low, .cf-fill.overdrawn { background: #c0392b; }
+.cf-buffer { position: absolute; left: -3px; right: -3px; border-top: 2px dashed #8a6d1d; z-index: 1; }
+.cf-actions { display: inline-flex; gap: 8px; align-items: center; }
+.cf-table { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 1200px; }
+.cf-table th, .cf-table td { padding: 4px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cf-table th:first-child, .cf-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface, #fff); min-width: 230px; white-space: normal; }
+.cf-table input { width: 78px; text-align: right; padding: 3px 5px; font: inherit; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+.cf-table tr.calc td { color: var(--muted); background: #faf9f5; }
+.cf-table tr.cf-head td { font-weight: 700; padding-top: 12px; text-transform: none; }
+.cf-table tr.cf-total td { font-weight: 700; }
+.cf-table td.st-low, .cf-table td.st-overdrawn { color: #c0392b; }
+.cf-table .fill { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 12px; }
+.cf-src { color: var(--muted); font-weight: 400; }

@@ -16,16 +16,17 @@ export interface Plan {
   campaignProfit: boolean; // campaign-level table on Marketing
   cohorts: boolean; // monthly customer cohorts and CAC payback (Customers page)
   simulator: boolean; // profit simulator (Forecast page)
+  cashflow: boolean; // 13-week cash flow forecast (Forecast page)
   marketplaces: boolean; // Amazon and other marketplace connections (every plan; their orders count toward the monthly limit)
 }
 
 export const PLANS: Record<PlanKey, Plan> = {
-  free: { key: "free", name: "Free", monthly: 0, annual: null, orderLimit: 100, cac: false, customerMetrics: false, campaignProfit: false, cohorts: false, simulator: false, marketplaces: true },
-  starter: { key: "starter", name: "Starter", monthly: 29, annual: 279, orderLimit: 500, cac: true, customerMetrics: false, campaignProfit: false, cohorts: false, simulator: true, marketplaces: true },
-  growth: { key: "growth", name: "Growth", monthly: 59, annual: 569, orderLimit: 1500, cac: true, customerMetrics: true, campaignProfit: true, cohorts: true, simulator: true, marketplaces: true },
-  scale: { key: "scale", name: "Scale", monthly: 119, annual: 1139, orderLimit: 5000, cac: true, customerMetrics: true, campaignProfit: true, cohorts: true, simulator: true, marketplaces: true },
-  plus: { key: "plus", name: "Plus", monthly: null, annual: null, orderLimit: null, cac: true, customerMetrics: true, campaignProfit: true, cohorts: true, simulator: true, marketplaces: true },
-  owner: { key: "owner", name: "Owner", monthly: null, annual: null, orderLimit: null, cac: true, customerMetrics: true, campaignProfit: true, cohorts: true, simulator: true, marketplaces: true },
+  free: { key: "free", name: "Free", monthly: 0, annual: null, orderLimit: 100, cac: false, customerMetrics: false, campaignProfit: false, cohorts: false, simulator: false, cashflow: false, marketplaces: true },
+  starter: { key: "starter", name: "Starter", monthly: 29, annual: 279, orderLimit: 500, cac: true, customerMetrics: false, campaignProfit: false, cohorts: false, simulator: true, cashflow: true, marketplaces: true },
+  growth: { key: "growth", name: "Growth", monthly: 59, annual: 569, orderLimit: 1500, cac: true, customerMetrics: true, campaignProfit: true, cohorts: true, simulator: true, cashflow: true, marketplaces: true },
+  scale: { key: "scale", name: "Scale", monthly: 119, annual: 1139, orderLimit: 5000, cac: true, customerMetrics: true, campaignProfit: true, cohorts: true, simulator: true, cashflow: true, marketplaces: true },
+  plus: { key: "plus", name: "Plus", monthly: null, annual: null, orderLimit: null, cac: true, customerMetrics: true, campaignProfit: true, cohorts: true, simulator: true, cashflow: true, marketplaces: true },
+  owner: { key: "owner", name: "Owner", monthly: null, annual: null, orderLimit: null, cac: true, customerMetrics: true, campaignProfit: true, cohorts: true, simulator: true, cashflow: true, marketplaces: true },
 };
 
 export const PUBLIC_PLANS = [PLANS.free, PLANS.starter, PLANS.growth, PLANS.scale];
