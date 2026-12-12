@@ -14,15 +14,26 @@ import type { AmazonLine, AmazonReport } from "./amazon-report";
 
 const BASE = "https://marketplace-api.takealot.com/v1";
 
-async function tk<T>(key: string, path: string, query: Record<string, string> = {}): Promise<T> {
-  const url = `${BASE}${path}${Object.keys(query).length ? `?${new URLSearchParams(query)}` : ""}`;
+/** Thrown when Takealot keeps asking us to slow down; the sync stops and carries on next time. */
+export class TakealotBusy extends Error {}
+
+const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
+
+async function tk<T>(key: string, path: string, query: Record<string, string | string[]> = {}): Promise<T> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) for (const x of Array.isArray(v) ? v : [v]) qs.append(k, x);
+  const url = `${BASE}${path}${qs.size ? `?${qs}` : ""}`;
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, { headers: { "X-API-Key": key, accept: "application/json" }, cache: "no-store" });
-    if (res.status === 429 && attempt < 3) {
-      const wait = Math.min(30, Number(res.headers.get("retry-after")) || 2 * (attempt + 1));
-      await new Promise((r) => setTimeout(r, wait * 1000));
+    if (res.status === 429) {
+      if (attempt >= 3) throw new TakealotBusy("Takealot is limiting requests");
+      const wait = Math.min(20, Number(res.headers.get("retry-after")) || Number(res.headers.get("x-ratelimit-reset")) || 5 * (attempt + 1));
+      await sleep(wait);
       continue;
     }
+    // Pace ourselves when the allowance for this window is nearly used up.
+    const left = Number(res.headers.get("x-ratelimit-remaining"));
+    if (res.ok && Number.isFinite(left) && left <= 1) await sleep(Math.min(20, Number(res.headers.get("x-ratelimit-reset")) || 5));
     const body = await res.json().catch(() => ({}));
     if (res.status === 401 || res.status === 403) throw new Error("Takealot didn't accept the API key: it may have been replaced or switched off in the Seller Portal");
     if (!res.ok) throw new Error(`Takealot ${path} ${res.status}: ${body.message ?? JSON.stringify(body).slice(0, 200)}`);
@@ -60,7 +71,7 @@ const RECHECK_DAYS = 45; // sale statuses (returns, cancellations) keep changing
 export async function syncTakealot(shop: Shop, budgetMs = 50_000) {
   const started = Date.now();
   const { data: c } = await db().from("takealot_connections").select("*").eq("shop_id", shop.id).maybeSingle();
-  if (!c) return { sales: 0, transactions: 0 };
+  if (!c) return { sales: 0, transactions: 0, paused: false };
   const key = decrypt(c.api_key_enc);
   const today = localDate(new Date(), shop.timezone);
   let sales = 0, txns = 0;
@@ -89,13 +100,16 @@ export async function syncTakealot(shop: Shop, budgetMs = 50_000) {
       from = addDays(to, 1);
     }
 
-    // Ledger transactions, by creation time.
-    const txFrom = c.tx_synced_through ? new Date(Date.parse(c.tx_synced_through) - 3 * 864e5) : new Date(Date.parse(addDays(today, -FIRST_LOAD_DAYS)));
-    let token: string | null | undefined;
-    const now = new Date();
-    if (Date.now() - started < budgetMs + 20_000) {
+    // Account charges and payments from the ledger, a week at a time. Per-sale fees and customer payments
+    // are skipped: the sales above already carry them, and they are most of the ledger.
+    let txFrom = c.tx_synced_through ? Date.parse(c.tx_synced_through) - 3 * 864e5 : Date.parse(addDays(today, -FIRST_LOAD_DAYS));
+    const now = Date.now();
+    while (txFrom < now && Date.now() - started < budgetMs) {
+      const txTo = Math.min(txFrom + 7 * 864e5, now);
+      let token: string | null | undefined;
       do {
-        const p = await tk<Page<Txn>>(key, "/transactions", token ? { continuation_token: token } : { created_at__gte: txFrom.toISOString(), created_at__lte: now.toISOString(), limit: "100", expands: "references" });
+        const p = await tk<Page<Txn>>(key, "/transactions", token ? { continuation_token: token }
+          : { created_at__gte: new Date(txFrom).toISOString(), created_at__lte: new Date(txTo).toISOString(), limit: "100", expands: "references", transaction_type__in: LEDGER_TYPES });
         const rows = (p.items ?? []).filter((t) => t.transaction_id && t.created_at).map((t) => ({
           transaction_id: t.transaction_id, shop_id: shop.id, created_at: t.created_at!, transaction_type: t.transaction_type ?? "unknown",
           amount_incl_vat: Number(t.amount_incl_vat ?? 0), vat_multiplier: t.vat_multiplier ?? null, order_id: t.references?.order_id ?? null,
@@ -108,16 +122,31 @@ export async function syncTakealot(shop: Shop, budgetMs = 50_000) {
         }
         token = p.continuation_token;
       } while (token);
-      await db().from("takealot_connections").update({ tx_synced_through: now.toISOString() }).eq("id", c.id);
+      await db().from("takealot_connections").update({ tx_synced_through: new Date(txTo).toISOString() }).eq("id", c.id);
+      txFrom = txTo;
     }
     await db().from("takealot_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", c.id);
-    return { sales, transactions: txns };
+    return { sales, transactions: txns, paused: false };
   } catch (e) {
+    // Progress is saved week by week, so being slowed down just means the rest loads next time.
+    if (e instanceof TakealotBusy) {
+      await db().from("takealot_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("id", c.id);
+      return { sales, transactions: txns, paused: true };
+    }
     const msg = e instanceof Error ? e.message : String(e);
     await db().from("takealot_connections").update({ last_error: msg.slice(0, 500), last_sync_at: new Date().toISOString() }).eq("id", c.id);
     throw e;
   }
 }
+
+/** Ledger entries Margewise uses (account charges, ad credit, stock-loss payments). */
+const LEDGER_TYPES = [
+  "charge-subscription-fee", "charge-storage-fee", "payment-storage-fee-rebate", "reversal-storage-fee-rebate-reversal",
+  "charge-manual", "reversal-manual", "payment-manual", "charge-order-cancellation-penalty",
+  "charge-removal-order", "charge-removal-order-fee", "charge-takealot-removal-order-fee", "charge-returns-removal-order-fee", "reversal-removal-order-fee-reversal",
+  "charge-ad-credit-purchase", "payment-stock-loss-payment", "reversal-stock-loss-reversal", "charge-stock-loss-success-fee",
+  "reversal-stock-loss-success-fee-reversal", "charge-stock-loss-fulfilment-fee", "reversal-stock-loss-fulfilment-fee-reversal", "payment-return-dispute-payment",
+];
 
 export async function syncAllTakealot(budgetMs = 60_000) {
   const started = Date.now();
@@ -187,8 +216,8 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
     if (kind === "cancelled") continue;
     const sku = String(s.sku ?? "(no SKU)");
     const qty = Number(s.quantity ?? 0);
-    // selling_price is the price per unit, incl. VAT.
-    const grossIncl = Number(s.selling_price ?? 0) * qty;
+    // selling_price is the line total (all units), incl. VAT: it matches Takealot's customer-order payments.
+    const grossIncl = Number(s.selling_price ?? 0);
     const feesIncl = kind === "returned"
       ? Number(s.fulfillment_fee) + Number(s.courier_collection_fee) + Number(s.stock_transfer_fee) // success fee is reversed on returns
       : Number(s.success_fee) + Number(s.fulfillment_fee) + Number(s.courier_collection_fee) + Number(s.stock_transfer_fee);
@@ -220,7 +249,9 @@ export async function takealotReport(shop: Shop, from: string, to: string): Prom
     if (PER_SALE_OR_TRANSFER.test(type)) continue;
     const d = localDate(new Date(t.created_at), shop.timezone);
     if (d < from || d > to) continue;
-    const mult = config.vatRegistered && Number(t.vat_multiplier) > 0 ? Number(t.vat_multiplier) : 1;
+    // Takealot's vat_multiplier is the VAT rate (0.15), or 0 for entries without VAT.
+    const vm = Number(t.vat_multiplier) || 0;
+    const mult = config.vatRegistered ? (vm >= 1 ? vm : 1 + vm) : 1;
     const amt = Number(t.amount_incl_vat) / mult; // charges negative, payments positive (as Takealot reports them)
     const signed = type.startsWith("charge") ? -Math.abs(amt) : type.startsWith("payment") ? Math.abs(amt) : amt;
     if (type === "charge-ad-credit-purchase") { total.ads += -signed; day(d).ads += -signed; }

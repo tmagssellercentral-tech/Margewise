@@ -553,7 +553,8 @@ async function _connectTakealot(f: FormData) {
 async function _syncTakealotNow() {
   const shop = await getShop();
   const { syncTakealot } = await import("@/lib/takealot");
-  await syncTakealot(shop, 45_000);
+  const r = await syncTakealot(shop, 45_000);
+  if (r.paused) throw new Error("Part of your Takealot history is loaded. Takealot limits how fast it can be read, so press Sync now again in a minute (or it finishes in tonight's sync)");
 }
 
 async function _disconnectTakealot() {
