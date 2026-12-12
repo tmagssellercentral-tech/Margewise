@@ -4,7 +4,7 @@ import { crumbsLd, JsonLd, pageMeta } from "../seo";
 
 export const metadata = pageMeta(
   "/integrations",
-  "Integrations: Shopify, Meta, Google Ads, TikTok, Pinterest, Snapchat, payment gateways and couriers",
+  "Integrations: Shopify, Meta, Google Ads, TikTok, Pinterest, Snapchat, Microsoft Advertising, payment gateways and couriers",
   "Margewise connects to Shopify, Meta (Facebook and Instagram) and Google Ads, reads actual Shopify Payments fees, and supports PayPal, Mollie, PayFast, Paystack, Razorpay and more. Any other ad channel or courier by CSV.",
 );
 
@@ -21,7 +21,7 @@ const GROUPS: { name: string; intro: string; items: [string, string, Status][] }
     ["TikTok Ads", "Sign in with TikTok for Business and choose your advertiser accounts.", "live"],
     ["Pinterest Ads", "Sign in with Pinterest and choose your ad accounts.", "live"],
     ["Snapchat Ads", "Sign in with Snapchat and choose your ad accounts.", "live"],
-    ["Microsoft Advertising", "Export a daily campaign report from Bing and upload it.", "csv"],
+    ["Microsoft Advertising (Bing)", "Sign in with Microsoft and choose your ad accounts.", "live"],
     ["X (Twitter) Ads", "Export a daily campaign report and upload it.", "csv"],
     ["Influencers and sponsorships", "Enter payments on the day they ran.", "csv"],
   ] },

@@ -419,7 +419,8 @@ async function AdsTab() {
             available={microsoftConnectAvailable()} loginUrl={microsoftLoginUrl(shop.id)} who="Microsoft account"
             intro={<>Sign in with the Microsoft account that manages your Microsoft Advertising and choose the ad accounts for this store.
               Margewise only reads reports: daily spend and conversion revenue per campaign. It never creates or changes campaigns,
-              bids or budgets. The sign-in opens in a new tab.</>} />
+              bids or budgets. The sign-in opens in a new tab. If you log in to Microsoft Advertising with Google, first invite a Microsoft
+              account (such as your work email) as a Super admin under Settings → Manage access in Microsoft Advertising, and sign in with that.</>} />
         </>
       )}
       <div className="card">
