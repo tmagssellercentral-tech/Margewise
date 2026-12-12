@@ -568,3 +568,58 @@ async function _disconnectTakealot() {
 export async function connectTakealotKey(f: FormData) { await run(f, _connectTakealot, "marketplaces"); }
 export async function syncTakealotNow(f: FormData) { await run(f, () => _syncTakealotNow(), "marketplaces"); }
 export async function disconnectTakealot(f: FormData) { await run(f, () => _disconnectTakealot(), "marketplaces"); }
+
+// ---------- Accounting (Xero) ----------
+
+async function _chooseXeroOrg(f: FormData) {
+  const shop = await getShop();
+  const { data: c } = await db().from("xero_connections").select("tenants").eq("shop_id", shop.id).maybeSingle();
+  const t = (c?.tenants as { id: string; name: string }[] | undefined)?.find((x) => x.id === str(f, "tenant"));
+  if (!t) throw new Error("Choose one of the organisations you shared");
+  await must(db().from("xero_connections").update({ tenant_id: t.id, tenant_name: t.name, mapping: {}, accounts: [] }).eq("shop_id", shop.id));
+  await must(db().from("xero_expenses").delete().eq("shop_id", shop.id));
+  const { syncXero } = await import("@/lib/xero");
+  await syncXero(shop);
+}
+
+async function _saveXeroMapping(f: FormData) {
+  const shop = await getShop();
+  const { XERO_CATEGORIES } = await import("@/lib/xero");
+  const { data: c } = await db().from("xero_connections").select("mapping, accounts").eq("shop_id", shop.id).maybeSingle();
+  if (!c) throw new Error("Xero isn't connected");
+  const mapping = { ...(c.mapping as Record<string, string>) };
+  for (const a of c.accounts as { id: string }[]) {
+    const v = str(f, `map_${a.id}`);
+    if ((XERO_CATEGORIES as readonly string[]).includes(v)) mapping[a.id] = v;
+  }
+  await must(db().from("xero_connections").update({ mapping, use_for_fixed: f.get("use_for_fixed") === "on" }).eq("shop_id", shop.id));
+  await recomputeRecent(shop);
+}
+
+async function _syncXeroNow() {
+  const shop = await getShop();
+  const { syncXero } = await import("@/lib/xero");
+  await syncXero(shop);
+  await recomputeRecent(shop);
+}
+
+async function _disconnectXero() {
+  const shop = await getShop();
+  await must(db().from("xero_connections").delete().eq("shop_id", shop.id));
+  await must(db().from("xero_expenses").delete().eq("shop_id", shop.id));
+  await must(db().from("xero_open_invoices").delete().eq("shop_id", shop.id));
+  await recomputeRecent(shop);
+}
+
+/** Fixed costs feed the stored daily results, so recalculate the recent past after a change. */
+async function recomputeRecent(shop: Awaited<ReturnType<typeof getShop>>) {
+  const { recompute } = await import("@/lib/sync");
+  const { addDays, localDate } = await import("@/lib/dates");
+  const today = localDate(new Date(), shop.timezone);
+  await recompute(shop, addDays(today, -120), today);
+}
+
+export async function chooseXeroOrg(f: FormData) { await run(f, _chooseXeroOrg, "accounting"); }
+export async function saveXeroMapping(f: FormData) { await run(f, _saveXeroMapping, "accounting"); }
+export async function syncXeroNow(f: FormData) { await run(f, () => _syncXeroNow(), "accounting"); }
+export async function disconnectXero(f: FormData) { await run(f, () => _disconnectXero(), "accounting"); }

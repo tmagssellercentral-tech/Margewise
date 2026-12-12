@@ -15,7 +15,7 @@ export interface CfData {
   settings: CfSettings; overrides: CfOverrides;
   /** Defaults from history, before the merchant's changes. */
   base: {
-    opening: number | null; buffer: number; fulfilPct: number;
+    opening: number | null; openingNote?: string; buffer: number; fulfilPct: number;
     channels: CfChannel[]; sales: Record<string, number[]>; priorSales: Record<string, number[]>;
     rows: CfRowDef[]; values: Record<string, number[]>;
   };
@@ -111,21 +111,45 @@ export async function cashflowData(shop: Shop): Promise<CfData> {
   const adRows: CfRowDef[] = [...adByPlatform.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
     .map(([p]) => ({ key: `ads_${p}`, label: `Advertising: ${PLATFORM[p] ?? p}`, group: "out", auto: true, hint: "Average of the last 4 weeks" }));
 
-  const fixedSched = scheduleFixedCosts((fixed ?? []).map((f) => ({
-    amount: Number(f.amount), frequency: f.frequency, startDate: f.start_date, endDate: f.end_date, category: f.category ?? "other",
-  })), start);
+  // Xero, when connected: bank balance, unpaid bills and invoices, and overheads from the books.
+  const { data: xc } = await db().from("xero_connections").select("tenant_id, bank_balance, bank_as_of, use_for_fixed").eq("shop_id", shop.id).maybeSingle();
+  const xero = !!xc?.tenant_id;
+  const { xeroFixedCosts } = await import("./xero");
+  const xeroFixed = xero ? await xeroFixedCosts(shop.id, today) : null;
+  const fixedSched = scheduleFixedCosts(xeroFixed
+    ? xeroFixed.map((f) => ({ amount: f.amount, frequency: f.frequency, startDate: f.startDate, endDate: f.endDate, category: f.category }))
+    : (fixed ?? []).map((f) => ({
+      amount: Number(f.amount), frequency: f.frequency, startDate: f.start_date, endDate: f.end_date, category: f.category ?? "other",
+    })), start);
+  const fixedHint = xeroFixed ? "From Xero" : "From Expenses";
+  const billsDue = Array(WEEKS).fill(0) as number[];
+  const invoicesDue = Array(WEEKS).fill(0) as number[];
+  if (xero) {
+    const { data: open } = await db().from("xero_open_invoices").select("type, due_date, amount_due").eq("shop_id", shop.id).limit(5000);
+    for (const inv of open ?? []) {
+      // Overdue items land in week 1; anything due after the 13 weeks is left out.
+      const i = inv.due_date && inv.due_date > start ? Math.floor((Date.parse(inv.due_date) - Date.parse(start)) / (7 * 864e5)) : 0;
+      if (i >= WEEKS) continue;
+      (inv.type === "ACCPAY" ? billsDue : invoicesDue)[i] += Number(inv.amount_due);
+    }
+  }
+  const xeroRows: CfRowDef[] = [];
+  if (invoicesDue.some(Boolean)) xeroRows.push({ key: "xero_invoices", label: "Customer invoices due (Xero)", group: "in", auto: true, hint: "Unpaid invoices by due date; overdue ones in week 1" });
+  if (billsDue.some(Boolean)) xeroRows.push({ key: "xero_bills", label: "Supplier bills due (Xero)", group: "out", auto: true, hint: "Unpaid bills by due date; overdue ones in week 1. Don't enter these again under stock or other costs." });
 
   const rows: CfRowDef[] = [
+    ...xeroRows.filter((r) => r.group === "in"),
     { key: "other_in", label: "Other cash in (loans, investment, tax refunds)", group: "in" },
+    ...xeroRows.filter((r) => r.group === "out"),
     { key: "stock_deposits", label: "Stock: supplier deposits", group: "out" },
     { key: "stock_balances", label: "Stock: supplier balances", group: "out" },
     { key: "freight", label: "Freight, duties & clearing", group: "out" },
     ...adRows,
-    { key: "salaries", label: "Salaries & contractors", group: "out", auto: !!fixedSched.salaries, hint: "From Expenses" },
-    { key: "overheads", label: "Rent, software & other overheads", group: "out", auto: !!fixedSched.overheads, hint: "From Expenses" },
+    { key: "salaries", label: "Salaries & contractors", group: "out", auto: !!fixedSched.salaries, hint: fixedHint },
+    { key: "overheads", label: "Rent, software & other overheads", group: "out", auto: !!fixedSched.overheads, hint: fixedHint },
     { key: "vat", label: "VAT / sales tax payments", group: "out" },
     { key: "income_tax", label: "Income tax", group: "out" },
-    { key: "loans", label: "Loan repayments & interest", group: "out", auto: !!fixedSched.loans, hint: fixedSched.loans ? "From Expenses" : undefined },
+    { key: "loans", label: "Loan repayments & interest", group: "out", auto: !!fixedSched.loans, hint: fixedSched.loans ? fixedHint : undefined },
     { key: "drawings", label: "Owner drawings", group: "out" },
     { key: "other_out", label: "Other costs", group: "out" },
   ];
@@ -133,6 +157,7 @@ export async function cashflowData(shop: Shop): Promise<CfData> {
   for (const r of rows) values[r.key] = Array(WEEKS).fill(0);
   for (const r of adRows) values[r.key] = Array(WEEKS).fill(Math.round((adByPlatform.get(r.key.slice(4)) ?? 0) / 4));
   for (const [k, v] of Object.entries(fixedSched)) values[k] = v.map((x) => Math.round(x));
+  if (xeroRows.length) { values.xero_invoices = invoicesDue.map(Math.round); values.xero_bills = billsDue.map(Math.round); }
 
   const fixedWeekly = Object.values(fixedSched).flat().reduce((a, b) => a + b, 0) / WEEKS;
   return {
@@ -140,7 +165,9 @@ export async function cashflowData(shop: Shop): Promise<CfData> {
     settings: (saved?.settings ?? {}) as CfSettings,
     overrides: (saved?.overrides ?? {}) as CfOverrides,
     base: {
-      opening: null, buffer: Math.round(fixedWeekly * 6), fulfilPct: rev ? +(fulfil / rev).toFixed(4) : 0.1,
+      opening: xc?.bank_balance != null ? Math.round(Number(xc.bank_balance)) : null,
+      openingNote: xc?.bank_balance != null ? `From Xero, bank accounts as at ${xc.bank_as_of}` : undefined,
+      buffer: Math.round(fixedWeekly * 6), fulfilPct: rev ? +(fulfil / rev).toFixed(4) : 0.1,
       channels, sales, priorSales, rows, values,
     },
   };

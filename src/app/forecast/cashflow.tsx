@@ -62,8 +62,8 @@ export function CashFlow({ data }: { data: CfData }) {
       <section className="panel cf-setup">
         <div className="ph"><h2>Start here</h2>{dirty && <span className="hint">Unsaved changes</span>}</div>
         <div className="cf-grid">
-          <label>Bank balance today<input type="number" value={settings.opening ?? ""} placeholder="Enter your balance" onChange={(e) => set({ opening: e.target.value === "" ? undefined : Number(e.target.value) })} />
-            <small>All business accounts together, on Monday {short(start)}.</small></label>
+          <label>Bank balance today<input type="number" value={settings.opening ?? ""} placeholder={base.opening != null ? String(base.opening) : "Enter your balance"} onChange={(e) => set({ opening: e.target.value === "" ? undefined : Number(e.target.value) })} />
+            <small>{settings.opening == null && base.openingNote ? `${base.openingNote}. Type a number to use your own.` : `All business accounts together, on Monday ${short(start)}.`}</small></label>
           <label>Minimum cash buffer<input type="number" value={Math.round(buffer)} onChange={(e) => set({ buffer: Number(e.target.value) })} />
             <small>The lowest balance you&apos;re comfortable with. We suggest 6 weeks of your fixed costs.</small></label>
           <label>Fulfilment, packaging &amp; delivery<span className="pctin"><input type="number" step="0.1" value={pctIn(fulfilPct)} onChange={(e) => set({ fulfilPct: Number(e.target.value) / 100 })} />%</span>
@@ -85,7 +85,7 @@ export function CashFlow({ data }: { data: CfData }) {
         <p className="note">Fees and refunds start from what you actually paid in the last 8 weeks. Sales made before today that haven&apos;t paid out yet are included automatically.</p>
       </section>
 
-      {settings.opening == null ? (
+      {settings.opening == null && base.opening == null ? (
         <section className="panel"><p className="empty left">Enter today&apos;s bank balance above to see your forecast.</p></section>
       ) : (
         <section className="kpis">
@@ -97,7 +97,7 @@ export function CashFlow({ data }: { data: CfData }) {
         </section>
       )}
 
-      {settings.opening != null && (
+      {(settings.opening != null || base.opening != null) && (
         <section className="panel">
           <div className="ph"><h2>Bank balance by week</h2><span className="legend"><i className="lg pos" />OK <i className="lg neg" />Below buffer</span></div>
           <div className="cf-bars" role="img" aria-label="Closing bank balance for each of the next 13 weeks">

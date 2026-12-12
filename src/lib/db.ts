@@ -106,7 +106,8 @@ export async function loadConfig(shop: Shop): Promise<{
     costOverrides: new Map(
       (p.data ?? []).filter((x) => x.cost_override != null).map((x) => [x.sku, n(x.cost_override)]),
     ),
-    fixedCosts: (fc.data ?? []).map(
+    // With Xero connected (and chosen for fixed costs), its real overheads replace typed-in fixed costs.
+    fixedCosts: (await (await import("./xero")).xeroFixedCosts(shop.id, (await import("./dates")).localDate(new Date(), shop.timezone))) ?? (fc.data ?? []).map(
       (x): FixedCost => ({
         name: x.name,
         category: x.category,

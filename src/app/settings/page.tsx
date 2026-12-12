@@ -26,7 +26,8 @@ import { previewEnabled } from "@/lib/preview";
 import { amazonConnections } from "@/lib/amazon-connect";
 import { amazonConnectAvailable, MARKETPLACES, REGION_NAMES } from "@/lib/amazon";
 import { makeState } from "@/lib/meta-connect";
-import { importCostFile, connectTakealotKey, syncTakealotNow, disconnectTakealot } from "./actions";
+import { importCostFile, connectTakealotKey, syncTakealotNow, disconnectTakealot, chooseXeroOrg, saveXeroMapping, syncXeroNow, disconnectXero } from "./actions";
+import { XERO_CATEGORIES, xeroConnectAvailable, xeroLoginUrl, type XeroAccount } from "@/lib/xero";
 import { chooseAdsProfiles, disconnectAmazon, disconnectAmazonAds, syncAmazonAdsNow, syncAmazonNow } from "./actions";
 import { amazonAdsAvailable, type AdsProfile } from "@/lib/amazon-ads";
 
@@ -41,6 +42,7 @@ const TABS: { key: string; label: string; preview?: boolean }[] = [
   { key: "fixed", label: "Fixed costs" },
   { key: "ads", label: "Ad platforms" },
   { key: "marketplaces", label: "Marketplaces", preview: true },
+  { key: "accounting", label: "Accounting", preview: true },
   { key: "email", label: "Daily email" },
   { key: "plan", label: "Plan" },
 ];
@@ -69,6 +71,7 @@ export default async function Settings({ searchParams }: { searchParams: SP }) {
       {tab === "fixed" && <FixedCosts back="/settings?tab=fixed" />}
       {tab === "ads" && <AdsTab />}
       {tab === "marketplaces" && <MarketplacesTab />}
+      {tab === "accounting" && <AccountingTab />}
       {tab === "email" && <EmailTab />}
       {tab === "plan" && <PlanTab />}
     </Shell>
@@ -494,6 +497,97 @@ async function AdsTab() {
             </tbody>
           </table>
         </div>
+      )}
+    </>
+  );
+}
+
+async function AccountingTab() {
+  const shop = await getShop();
+  const plan = planOf(shop);
+  if (!plan.accounting) {
+    return (
+      <div className="card">
+        <h2>Xero</h2>
+        <p className="hint">Use your real overheads from Xero in your P&amp;L, and your bank balance and unpaid bills in your cash flow forecast. Available on the Growth plan and above.</p>
+        <UpgradeLink shop={shop}>Upgrade to Growth</UpgradeLink>
+      </div>
+    );
+  }
+  const { data: c } = await db().from("xero_connections").select("*").eq("shop_id", shop.id).maybeSingle();
+  const when = (d: string | null) => d ? new Date(d).toLocaleString("en-ZA", { timeZone: shop.timezone }) : "Not yet";
+  const M = (n: number) => fmt(shop.currency, n);
+  const accounts = (c?.accounts ?? []) as XeroAccount[];
+  const mapping = (c?.mapping ?? {}) as Record<string, string>;
+  const label = (k: string) => k === "skip" ? "Leave out" : k[0].toUpperCase() + k.slice(1);
+  return (
+    <>
+      <div className="card">
+        <h2>Xero</h2>
+        <p className="hint">
+          Margewise reads your Xero organisation: your operating expenses by month, your bank balance and your unpaid bills and invoices.
+          Your overheads then come from your real books instead of typed-in fixed costs, and the cash flow forecast starts from your actual bank
+          balance. Margewise never changes anything in Xero.
+        </p>
+        {!c ? (
+          xeroConnectAvailable()
+            ? <a className="btn" href={xeroLoginUrl(shop.id)} target="_blank" rel="noopener">Connect Xero</a>
+            : <p className="hint">The Xero connection is being set up.</p>
+        ) : !c.tenant_id ? (
+          <form action={chooseXeroOrg} className="rowform">
+            <label>Organisation for this store
+              <select name="tenant">{(c.tenants as { id: string; name: string }[]).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+            </label>
+            <button type="submit">Use this organisation</button>
+          </form>
+        ) : (
+          <>
+            <p className="hint">
+              <b>{c.tenant_name}</b> · last sync {when(c.last_sync_at)}
+              {c.bank_balance != null && <> · bank balance {M(Number(c.bank_balance))} on {c.bank_as_of}</>}
+              {c.base_currency && c.base_currency !== shop.currency && <> · Xero reports in {c.base_currency}, your store in {shop.currency}</>}
+              {c.last_error && <> · {String(c.last_error).slice(0, 160)}</>}
+            </p>
+            <div className="rowform">
+              <form action={syncXeroNow}><button type="submit" className="ghost">Sync now</button></form>
+              <a className="btn ghost" href={xeroLoginUrl(shop.id)} target="_blank" rel="noopener">Reconnect</a>
+              <form action={disconnectXero}><button type="submit" className="ghost">Disconnect</button></form>
+            </div>
+          </>
+        )}
+      </div>
+      {c?.tenant_id && (
+        <form action={saveXeroMapping} className="card form">
+          <h2>Overheads from Xero</h2>
+          <p className="hint">
+            Each operating expense account from your last 12 months, and where it goes in Margewise. Accounts Margewise already counts from your
+            store, marketplaces and ad platforms (advertising, payment and marketplace fees, shipping, cost of sales) are left out, so nothing is
+            counted twice; change any you disagree with. Finished months use Xero&apos;s actual figures; this month and the months ahead use last
+            month&apos;s, because rent and salaries often post at month end.
+          </p>
+          <label className="check"><input type="checkbox" name="use_for_fixed" defaultChecked={c.use_for_fixed} /> Use Xero for my fixed costs (the fixed costs typed in under Settings → Fixed costs are then left out)</label>
+          {accounts.length === 0 ? <p className="hint">No operating expenses found yet. Press Sync now once the first sync has finished.</p> : (
+            <div className="tablewrap">
+              <table>
+                <thead><tr><th>Account</th><th>Last 12 months</th><th>Counts as</th></tr></thead>
+                <tbody>
+                  {accounts.map((a) => (
+                    <tr key={a.id}>
+                      <td>{a.code ? `${a.code} · ` : ""}{a.name}</td>
+                      <td>{M(a.total12m)}</td>
+                      <td>
+                        <select name={`map_${a.id}`} defaultValue={mapping[a.id] ?? "other"} aria-label={`Category for ${a.name}`}>
+                          {XERO_CATEGORIES.map((k) => <option key={k} value={k}>{label(k)}</option>)}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <button type="submit">Save</button>
+        </form>
       )}
     </>
   );

@@ -7,6 +7,7 @@ import { syncPartnerTransactions } from "@/lib/affiliates";
 import { syncAllAmazon } from "@/lib/amazon-sync";
 import { syncAllAmazonAds } from "@/lib/amazon-ads";
 import { syncAllTakealot } from "@/lib/takealot";
+import { syncAllXero } from "@/lib/xero";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -30,5 +31,7 @@ export async function GET(req: Request) {
   try { amazonAds = await syncAllAmazonAds(today); } catch (e) { result.errors.push(`amazon ads: ${e}`); }
   let takealot: unknown = null;
   try { takealot = await syncAllTakealot(); } catch (e) { result.errors.push(`takealot: ${e}`); }
-  return NextResponse.json({ ...result, stores, affiliateSales, amazon, amazonAds, takealot }, { status: result.errors.length ? 207 : 200 });
+  let xero: unknown = null;
+  try { xero = await syncAllXero(); } catch (e) { result.errors.push(`xero: ${e}`); }
+  return NextResponse.json({ ...result, stores, affiliateSales, amazon, amazonAds, takealot, xero }, { status: result.errors.length ? 207 : 200 });
 }

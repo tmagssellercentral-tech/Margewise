@@ -146,6 +146,15 @@ export default function Privacy() {
         data straight away.
       </p>
 
+      <h2 id="xero-data">Xero accounting data</h2>
+      <p>
+        When a merchant connects Xero, they sign in to Xero and choose an organisation. Margewise then reads, and never changes, that
+        organisation&apos;s name and currency, its chart of accounts, its monthly profit and loss for operating expenses, its bank account
+        balances, and its unpaid bills and invoices (contact name, number, due date and amount due). We use this only to show the merchant
+        their overheads and cash position inside Margewise. Xero data is never sold, shared, or used to train AI models. Disconnecting Xero
+        deletes the connection and the Xero data straight away.
+      </p>
+
       <h2>Requests from shoppers</h2>
       <p>
         When a shopper asks a merchant for their data, or asks for it to be erased, Shopify forwards the request to us. Because we hold only an
