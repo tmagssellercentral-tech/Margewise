@@ -131,7 +131,7 @@ export function demoRange(from: string, to: string): RangeData {
   } as unknown as RangeData;
 }
 
-export function demoReport(sp: Record<string, string | undefined>, withPrev: boolean): Report {
+export function demoReport(sp: Record<string, string | undefined>, withPrev: boolean): Omit<Report, "channel" | "markets"> {
   // ?nofixed=1 previews the Overview of a store that hasn't entered fixed costs yet.
   if (sp.nofixed) fixed.length = 0;
   const today = "2026-10-01";

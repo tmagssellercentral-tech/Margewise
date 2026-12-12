@@ -130,6 +130,8 @@ export interface Totals {
   courier: number;
   returnsCost: number;
   packaging: number;
+  /** Marketplace fees (e.g. Amazon referral, fulfilment and account fees); only for marketplace sales. */
+  marketplaceFees?: number;
   contribution: number;
   adSpend: number;
   profitAfterAds: number;

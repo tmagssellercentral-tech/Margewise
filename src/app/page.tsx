@@ -8,20 +8,25 @@ import { CustomersPanel } from "./components/customers-panel";
 import { AdMetricsGuide } from "./components/ad-metrics-guide";
 import { Locked, PlanNotice, UpgradeLink } from "./components/plan";
 import { PLANS, planOf, usage } from "@/lib/plans";
+import { ChannelSelect } from "./components/channel-select";
+import { CHANNEL_LABEL } from "@/lib/channels";
 
 export const dynamic = "force-dynamic";
 
 type SP = Promise<Record<string, string | undefined>>;
 
 const PLATFORM: Record<string, string> = {
-  shopify: "Shopify", meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat",
+  shopify: "Shopify", amazon: "Amazon", meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat",
   microsoft: "Microsoft", x: "X", influencer: "Influencers", manual: "Other",
 };
 const pname = (p: string) => PLATFORM[p] ?? p.replace(/_/g, " ");
 
 export default async function Overview({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const { shop, today, range, cur, prev, lastSync, demo } = await getReport(sp, "30d");
+  const { shop, today, range, cur, prev, lastSync, demo, channel, markets } = await getReport(sp, "30d", true, true);
+  // With a marketplace connected: Combined (whole business, incl. fixed costs), the Shopify store, or a marketplace.
+  const segment = markets.length > 0 && channel !== "all";
+  const chq = markets.length ? `&channel=${channel}` : "";
   const t = cur.total, p = prev?.total;
   const ccy = shop.currency;
   const M = (n: number, dp = 0) => fmt(ccy, n, dp);
@@ -57,11 +62,12 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
       <header className="pagehead">
         <div>
           <h1>Overview</h1>
-          <p className="sub">{shop.is_owner === false ? "Orders" : "Website orders"} · {range.from} to {range.to} · compared with the previous {cur.daily.length} days</p>
+          <p className="sub">{markets.length ? CHANNEL_LABEL[channel] : shop.is_owner === false ? "Orders" : "Website orders"} · {range.from} to {range.to} · compared with the previous {cur.daily.length} days</p>
         </div>
         <div className="headtools">
+          {markets.length > 0 && <ChannelSelect current={channel} options={(["all", "shopify", ...markets] as const).map((k) => ({ key: k, label: CHANNEL_LABEL[k] }))} />}
           <RangePicker current={range.key} from={range.from} to={range.to} max={today} />
-          <ExportLinks kind="overview" query={range.key === "custom" ? `from=${range.from}&to=${range.to}` : `range=${range.key}`} />
+          <ExportLinks kind="overview" query={(range.key === "custom" ? `from=${range.from}&to=${range.to}` : `range=${range.key}`) + chq} />
         </div>
       </header>
 
@@ -77,14 +83,14 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
 
       <section className="kpis">
         <Kpi hero label={hasFixed ? "Net profit" : "Profit after ads"} value={M(profit)} delta={change(profit, prevProfit)}
-          sub={<>{pct(t.netRevenue ? profit / t.netRevenue : null)} margin{!hasFixed && <> · before fixed costs</>}</>} />
+          sub={<>{pct(t.netRevenue ? profit / t.netRevenue : null)} margin{!hasFixed && <> · before fixed costs{segment && <> (in Combined)</>}</>}</>} />
         <Kpi label="Net revenue" value={M(t.netRevenue)} delta={change(t.netRevenue, p?.netRevenue)} sub="ex VAT, after refunds" />
         <Kpi label="Total costs" value={M(costs)} delta={change(costs, prevCosts)} goodWhenUp={false} sub={pct(t.netRevenue ? costs / t.netRevenue : null, 0) + " of revenue"} />
         <Kpi label="Orders" value={t.orders.toLocaleString("en-US")} delta={change(t.orders, p?.orders)} sub={`${M(aov)} average order`} />
         <Kpi label="Ad spend" value={M(t.adSpend)} delta={change(t.adSpend, p?.adSpend)} goodWhenUp={false} sub={`${pct(t.netRevenue ? t.adSpend / t.netRevenue : null, 0)} of revenue`} />
       </section>
 
-      {!hasFixed && (
+      {!hasFixed && !segment && (
         <div className="callout">
           <div>
             <b>Your net profit is missing fixed costs.</b>
@@ -128,7 +134,7 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
             { label: "Product cost", value: t.cogs, tone: "c1" },
             { label: "Ads", value: t.adSpend, tone: "c2" },
             { label: "Courier", value: t.courier, tone: "c3" },
-            { label: "Payment fees", value: t.paymentFees, tone: "c4" },
+            { label: t.marketplaceFees ? "Payment & marketplace fees" : "Payment fees", value: t.paymentFees + (t.marketplaceFees ?? 0), tone: "c4" },
             { label: "Packaging & returns", value: t.packaging + t.returnsCost, tone: "c5" },
             { label: "Fixed costs", value: t.fixedCosts, tone: "c6" },
             { label: hasFixed ? "Net profit" : "Profit after ads", value: Math.max(0, profit), tone: "profit" },
@@ -187,7 +193,7 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
         </div>
       </section>
 
-      {plan.cac ? <CustomersPanel c={cur.customers} ccy={ccy} full={plan.customerMetrics} upgrade={<UpgradeLink shop={shop}>Upgrade to Growth</UpgradeLink>} /> : (
+      {channel === "amazon" ? null : plan.cac ? <CustomersPanel c={cur.customers} ccy={ccy} full={plan.customerMetrics} upgrade={<UpgradeLink shop={shop}>Upgrade to Growth</UpgradeLink>} /> : (
         <Locked shop={shop} title="Customers" needs={PLANS.starter}
           what="Customer acquisition cost (CAC) and new versus returning customers are on every paid plan. Repeat purchase rate and lifetime value (LTV) are on Growth and above." />
       )}

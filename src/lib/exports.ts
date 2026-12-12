@@ -44,7 +44,7 @@ export async function buildSheet(kind: string, sp: Record<string, string | undef
     };
   }
 
-  const { shop, range, cur } = await getReport(sp, "30d", false);
+  const { shop, range, cur } = await getReport(sp, "30d", false, kind === "overview");
   const span = `${range.from} to ${range.to} · ${shop.currency}`;
 
   if (kind === "products") {

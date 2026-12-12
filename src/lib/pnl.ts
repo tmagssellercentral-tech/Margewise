@@ -70,7 +70,7 @@ export function choosePeriods(today: string, sp: Record<string, string | undefin
 }
 
 const PLATFORM: Record<string, string> = {
-  meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat",
+  amazon: "Amazon", meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat",
   microsoft: "Microsoft", x: "X", influencer: "Influencers", manual: "Other",
 };
 const pname = (p: string) => PLATFORM[p] ?? p.replace(/_/g, " ");
@@ -120,6 +120,7 @@ export function buildPnl(cols: PnlInput[]): PnlRow[] {
     { key: "courier", label: "Courier", kind: "line", negative: true, values: t("courier") },
     { key: "packaging", label: "Packaging & fulfilment", kind: "line", negative: true, values: t("packaging") },
     { key: "returns", label: "Returns", kind: "line", negative: true, values: t("returnsCost") },
+    ...(cols.some((c) => c.total.marketplaceFees) ? [{ key: "marketplace-fees", label: "Marketplace fees (Amazon referral, fulfilment, storage)", kind: "line" as const, negative: true, values: t("marketplaceFees") }] : []),
     { key: "contribution", label: "Contribution (before ads)", kind: "subtotal", values: contribution },
     { key: "contribution-margin", label: "Contribution margin", kind: "ratio", values: ratio(contribution, revenue) },
     { key: "h-ads", label: "Advertising", kind: "heading", values: [] },

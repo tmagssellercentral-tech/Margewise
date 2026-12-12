@@ -27,6 +27,9 @@ export interface AmazonReport {
   adsSource: "api" | "invoices";
   campaigns: { key: string; product: string; cost: number; sales: number; orders: number }[];
   markets: AmazonLine[]; skus: AmazonLine[]; missingCost: string[];
+  /** Per day, for the Overview and P&L: net = sales + promotions + refunds (ex VAT where stripped), incl = the same incl. VAT,
+   *  fees = order fees (negative), other = account fees and reimbursements (net), ads = ad cost. */
+  days: { date: string; orders: number; net: number; incl: number; cogs: number; fees: number; other: number; ads: number }[];
 }
 
 const blank = (key: string): AmazonLine => ({ key, units: 0, orders: 0, sales: 0, promotions: 0, refunds: 0, fees: 0, cogs: 0, profit: 0, costKnown: true });
@@ -65,6 +68,9 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
   const markets = new Map<string, AmazonLine>(), bySku = new Map<string, AmazonLine>();
   const orders = new Map<string, Set<string>>();
   const missing = new Set<string>();
+  type Day = { orders: Set<string>; net: number; incl: number; cogs: number; fees: number; other: number; ads: number };
+  const dayMap = new Map<string, Day>();
+  const day = (d: string) => dayMap.get(d) ?? dayMap.set(d, { orders: new Set(), net: 0, incl: 0, cogs: 0, fees: 0, other: 0, ads: 0 }).get(d)!;
 
   for (const r of inRange) {
     const rate = fx(r.currency as string, r.date);
@@ -72,9 +78,10 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
     const home = MARKET_COUNTRY[String(r.marketplace)] === shop.country;
     const div = home ? vatDiv : 1;
     const kind = String(r.kind);
-    if (kind === "ads") { total.ads += -n("fees"); continue; } // replaced below when Amazon Ads is connected
-    if (kind === "adjustment") { total.reimbursements += n("other"); continue; }
-    if (kind === "fee" && !r.sku && !r.order_id) { total.accountFees += n("fees") / div; continue; }
+    const dd = day(r.date);
+    if (kind === "ads") { total.ads += -n("fees"); dd.ads += -n("fees"); continue; } // replaced below when Amazon Ads is connected
+    if (kind === "adjustment") { total.reimbursements += n("other"); dd.other += n("other"); continue; }
+    if (kind === "fee" && !r.sku && !r.order_id) { total.accountFees += n("fees") / div; dd.other += n("fees") / div; continue; }
 
     const mk = String(r.marketplace ?? "Other");
     const sk = String(r.sku ?? "(order fees)");
@@ -94,6 +101,8 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
       if (kind === "sale") l.units += qty;
       l.fees += fees; l.cogs += cogs;
     }
+    dd.net += sales + promos; dd.incl += n("sales") + n("promotions"); dd.cogs += cogs; dd.fees += fees;
+    if (kind === "sale" && r.order_id) dd.orders.add(String(r.order_id));
     if (kind === "sale" && r.order_id) for (const k of ["total", mk, sk]) (orders.get(k) ?? orders.set(k, new Set()).get(k)!).add(String(r.order_id));
   }
   // Amazon Ads connected: exact daily spend and attributed sales replace the invoices.
@@ -107,6 +116,7 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
       if (c !== shop.currency && !rates.has(c)) rates.set(c, await dailyRates(c, shop.currency, from, to));
     }
     total.ads = 0;
+    for (const d of dayMap.values()) d.ads = 0;
     for (const a of adRows ?? []) {
       const rate = fx(a.currency, a.date);
       const k = `${a.ad_product}|${a.campaign_id}`;
@@ -114,6 +124,7 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
       c.cost += Number(a.cost) * rate; c.sales += Number(a.sales) * rate; c.orders += Number(a.orders);
       campaigns.set(k, c);
       total.ads += Number(a.cost) * rate; total.adSales += Number(a.sales) * rate;
+      day(a.date).ads += Number(a.cost) * rate;
     }
   }
   const finish = (l: AmazonLine) => {
@@ -131,5 +142,7 @@ export async function amazonReport(shop: Shop, from: string, to: string): Promis
     markets: [...markets.values()].map(finish).sort((a, b) => b.sales - a.sales),
     skus: [...bySku.values()].map(finish).sort((a, b) => b.sales - a.sales),
     missingCost: [...missing],
+    days: [...dayMap.entries()].sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, d]) => ({ date, orders: d.orders.size, net: d.net, incl: d.incl, cogs: d.cogs, fees: d.fees, other: d.other, ads: d.ads })),
   };
 }

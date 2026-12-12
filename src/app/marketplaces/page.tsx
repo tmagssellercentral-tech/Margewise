@@ -10,7 +10,7 @@ import { Flash } from "../nav";
 import { RangePicker } from "../components/range-picker";
 import { fmt, Kpi, pct } from "../components/ui";
 import { saveAmazonCost } from "./actions";
-import { ChannelSelect } from "./channel-select";
+import { ChannelSelect } from "../components/channel-select";
 
 // Marketplaces Margewise can read. More (e.g. Takealot, Noon) are added here as they are built.
 const CHANNELS = [{ key: "amazon", label: "Amazon" }];
