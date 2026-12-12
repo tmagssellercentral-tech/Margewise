@@ -88,7 +88,8 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
           {r.missingCost.length > 0 && (
             <div className="panel">
               <div className="ph"><h2>Add product costs</h2></div>
-              <p className="note">These Amazon SKUs don&apos;t match a Shopify product with a cost, so their profit is overstated. Enter the cost per unit{shop.vat_registered ? " excluding VAT" : ""}.</p>
+              <p className="note">These Amazon SKUs don&apos;t match a Shopify product with a cost, so their profit is overstated. Enter the cost per unit{shop.vat_registered ? " excluding VAT" : ""}, or fill them all in at once
+                with the template in <Link href="/settings?tab=products">Settings → Products</Link>.</p>
               <div className="tablewrap">
                 <table className="data">
                   <tbody>

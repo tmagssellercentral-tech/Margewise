@@ -19,6 +19,22 @@ export interface Sheet {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function buildSheet(kind: string, sp: Record<string, string | undefined>): Promise<Sheet> {
+  if (kind === "costs") {
+    const { getShop } = await import("./db");
+    const { costTemplate } = await import("./costs-import");
+    const shop = await getShop();
+    const rows = await costTemplate(shop);
+    return {
+      name: "Product costs", currency: shop.currency, title: `${shop.name}: product costs`,
+      subtitle: `Fill in "Your cost" per unit (${shop.currency}, ex VAT) and upload this file in Settings → Products. Blank leaves a cost unchanged; "clear" removes it.`,
+      columns: [
+        { key: "sku", label: "SKU", type: "text" }, { key: "title", label: "Product", type: "text" }, { key: "channel", label: "Sold on", type: "text" },
+        { key: "units", label: "Units (last 12 months)", type: "int" }, { key: "shopify", label: "Shopify cost", type: "money" },
+        { key: "your", label: "Your cost", type: "money" }, { key: "parcel", label: "Parcel size", type: "text" },
+      ],
+      rows: rows.map((r) => ({ sku: r.sku, title: r.title, channel: r.channel, units: r.units, shopify: r.shopifyCost, your: r.yourCost, parcel: r.parcel })),
+    };
+  }
   if (kind === "pnl") {
     const { shop, cols } = await getMonthly(sp);
     const rows = buildPnl(cols.map((c) => ({ period: c.period, total: c.data.total, platforms: c.data.platforms, fixedCosts: c.data.fixedCosts, config: c.data.config, attributed: c.data.campaigns.reduce((s, x) => s + x.purchaseValue, 0) })));

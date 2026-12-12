@@ -3,7 +3,7 @@ import { buildSheet, toCsv, toXlsx } from "@/lib/exports";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const KINDS = new Set(["overview", "products", "orders", "pnl"]);
+const KINDS = new Set(["overview", "products", "orders", "pnl", "costs"]);
 
 /** Downloads behind the dashboard password: /api/export/<kind>?format=csv|xlsx plus the page's range. */
 export async function GET(req: Request, { params }: { params: Promise<{ kind: string }> }) {

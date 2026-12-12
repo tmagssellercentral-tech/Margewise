@@ -522,3 +522,22 @@ async function _disconnectAmazonAds(f: FormData) {
 export async function chooseAdsProfiles(f: FormData) { await run(f, _chooseAdsProfiles, "marketplaces"); }
 export async function syncAmazonAdsNow(f: FormData) { await run(f, _syncAmazonAdsNow, "marketplaces"); }
 export async function disconnectAmazonAds(f: FormData) { await run(f, _disconnectAmazonAds, "marketplaces"); }
+
+async function _importCostFile(f: FormData) {
+  const shop = await getShop();
+  const file = f.get("file");
+  if (!(file instanceof File) || file.size === 0) throw new Error("Choose a CSV or Excel file to upload");
+  if (file.size > 5_000_000) throw new Error("That file is over 5 MB; upload the SKUs in smaller files");
+  const { readCostFile, costRows, saveCostRows } = await import("@/lib/costs-import");
+  const { records, firstLine } = await readCostFile(file);
+  const { rows, skipped, noColumns } = costRows(records, firstLine);
+  if (noColumns) throw new Error("The file needs a SKU column and a Your cost (or Cost) column. Download the template to start from");
+  if (!rows.length && !skipped.length) throw new Error("No costs found: fill in the Your cost column, then upload again");
+  const saved = await saveCostRows(shop.id, rows);
+  await done(["/settings", "/", "/orders", "/products", "/pnl", "/marketplaces"]);
+  if (skipped.length) throw new Error(`Saved ${saved.costs} cost${saved.costs === 1 ? "" : "s"}. Skipped ${skipped.slice(0, 5).join("; ")}${skipped.length > 5 ? ` and ${skipped.length - 5} more` : ""}`);
+}
+
+export async function importCostFile(f: FormData) {
+  await run(f, _importCostFile, "products");
+}

@@ -25,6 +25,7 @@ import { previewEnabled } from "@/lib/preview";
 import { amazonConnections } from "@/lib/amazon-connect";
 import { amazonConnectAvailable, MARKETPLACES, REGION_NAMES } from "@/lib/amazon";
 import { makeState } from "@/lib/meta-connect";
+import { importCostFile } from "./actions";
 import { chooseAdsProfiles, disconnectAmazon, disconnectAmazonAds, syncAmazonAdsNow, syncAmazonNow } from "./actions";
 import { amazonAdsAvailable, type AdsProfile } from "@/lib/amazon-ads";
 
@@ -316,6 +317,24 @@ async function ProductsTab({ q }: { q?: string }) {
     .sort((a, b) => Number(a[1].shopifyCost != null || costOverrides.has(a[0])) - Number(b[1].shopifyCost != null || costOverrides.has(b[0])) || b[1].units - a[1].units);
   const missing = rows.filter(([sku, r]) => r.shopifyCost == null && !costOverrides.has(sku)).length;
   return (
+    <>
+    <form action={importCostFile} className="card form">
+      <h2>Update costs in bulk</h2>
+      <p className="hint">
+        Download the template: it lists every product you&apos;ve sold in the last 12 months on Shopify{" "}
+        and your connected marketplaces, with products missing a cost first. Fill in <b>Your cost</b> per unit ({shop.currency}, ex VAT), and
+        optionally <b>Parcel size</b> (Standard or Bulky), then upload it as Excel or CSV. A blank cell leaves that product as it is; type{" "}
+        <b>clear</b> to remove your cost and use Shopify&apos;s again.
+      </p>
+      <div className="rowform upload">
+        <a className="btn ghost" href="/api/export/costs?format=xlsx" download>⬇ Template (Excel)</a>
+        <a className="btn ghost" href="/api/export/costs?format=csv" download>⬇ Template (CSV)</a>
+      </div>
+      <div className="rowform upload">
+        <input type="file" name="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+        <button type="submit">Upload costs</button>
+      </div>
+    </form>
     <div className="card">
       <h2>Products sold in the last 120 days</h2>
       <form method="get" className="search">
@@ -342,6 +361,7 @@ async function ProductsTab({ q }: { q?: string }) {
           ))}
       </div>
     </div>
+    </>
   );
 }
 
