@@ -16,13 +16,29 @@ export const quickbooksConnectAvailable = () => Boolean(CLIENT_ID() && process.e
 const BASE = () => process.env.QUICKBOOKS_ENV === "sandbox" ? "https://sandbox-quickbooks.api.intuit.com" : "https://quickbooks.api.intuit.com";
 const MINOR = "75";
 
-export function quickbooksLoginUrl(shopId: string): string {
+// OAuth endpoints come from Intuit's discovery document (cached for a day), with the published
+// endpoints as a fallback if it can't be reached.
+const DISCOVERY = () => process.env.QUICKBOOKS_ENV === "sandbox"
+  ? "https://developer.api.intuit.com/.well-known/openid_sandbox_configuration"
+  : "https://developer.api.intuit.com/.well-known/openid_configuration";
+const FALLBACK = { authorization_endpoint: "https://appcenter.intuit.com/connect/oauth2", token_endpoint: "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer" };
+async function endpoints(): Promise<typeof FALLBACK> {
+  try {
+    const res = await fetch(DISCOVERY(), { next: { revalidate: 86_400 } });
+    const b = await res.json();
+    const ok = (u: unknown) => typeof u === "string" && /^https:\/\/[a-z0-9.-]+\.intuit\.com\//.test(u);
+    if (res.ok && ok(b.authorization_endpoint) && ok(b.token_endpoint)) return { authorization_endpoint: b.authorization_endpoint, token_endpoint: b.token_endpoint };
+  } catch { /* fall back */ }
+  return FALLBACK;
+}
+
+export async function quickbooksLoginUrl(shopId: string): Promise<string> {
   const q = new URLSearchParams({ client_id: CLIENT_ID(), response_type: "code", scope: "com.intuit.quickbooks.accounting", redirect_uri: QB_REDIRECT(), state: makeState(shopId) });
-  return `https://appcenter.intuit.com/connect/oauth2?${q}`;
+  return `${(await endpoints()).authorization_endpoint}?${q}`;
 }
 
 async function tokenRequest(form: Record<string, string>): Promise<{ access_token: string; refresh_token: string }> {
-  const res = await fetch("https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer", {
+  const res = await fetch((await endpoints()).token_endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", Authorization: `Basic ${Buffer.from(`${CLIENT_ID()}:${SECRET()}`).toString("base64")}` },
     body: new URLSearchParams(form),

@@ -525,7 +525,8 @@ async function AccountingTab() {
   const label = (k: string) => k === "skip" ? "Leave out" : k[0].toUpperCase() + k.slice(1);
   const provider = c?.provider as Provider | undefined;
   const name = provider ? PROVIDER_NAME[provider] : "";
-  const loginUrl = (p: Provider) => p === "xero" ? xeroLoginUrl(shop.id) : p === "zoho" ? zohoLoginUrl(shop.id) : quickbooksLoginUrl(shop.id);
+  const qbUrl = quickbooksConnectAvailable() ? await quickbooksLoginUrl(shop.id) : "";
+  const loginUrl = (p: Provider) => p === "xero" ? xeroLoginUrl(shop.id) : p === "zoho" ? zohoLoginUrl(shop.id) : qbUrl;
   const options = ([["xero", xeroConnectAvailable()], ["quickbooks", quickbooksConnectAvailable()], ["zoho", zohoConnectAvailable()]] as [Provider, boolean][]).filter(([, ok]) => ok);
   return (
     <>
