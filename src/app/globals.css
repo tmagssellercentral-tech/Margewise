@@ -466,3 +466,5 @@ table.cohort td.payback { outline: 2px solid var(--brand); outline-offset: -2px;
 
 .app-help { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 16px 32px; }
 .app-help a { color: inherit; text-decoration: underline; }
+.kpis.three { grid-template-columns: 1.35fr repeat(2, 1fr); margin: 14px 0 8px; }
+@media (max-width: 720px) { .kpis.three { grid-template-columns: 1fr; } }

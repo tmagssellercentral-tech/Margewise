@@ -12,7 +12,7 @@ import { PLATFORMS, isConfigured, platformName } from "@/lib/platforms";
 import { FEE_PRESETS } from "@/lib/fee-presets";
 import { PLANS, PUBLIC_PLANS, planOf, usage } from "@/lib/plans";
 import { UpgradeLink } from "../components/plan";
-import { fmt } from "../components/ui";
+import { fmt, Kpi } from "../components/ui";
 import { getConnection, metaConnectAvailable, metaLoginUrl } from "@/lib/meta-connect";
 import { googleConnectAvailable, googleLoginUrl } from "@/lib/google-connect";
 import { tiktokConnectAvailable, tiktokLoginUrl } from "@/lib/tiktok-connect";
@@ -518,6 +518,14 @@ async function AccountingTab() {
     );
   }
   const { data: c } = await db().from("accounting_connections").select("*").eq("shop_id", shop.id).maybeSingle();
+  const { data: openItems } = c?.tenant_id
+    ? await db().from("accounting_open_items").select("type, due_date, amount_due").eq("shop_id", shop.id).limit(5000)
+    : { data: [] as { type: string; due_date: string | null; amount_due: number }[] };
+  const todayYmd = new Date().toISOString().slice(0, 10);
+  const sumOpen = (t: string) => (openItems ?? []).filter((o) => o.type === t).reduce((a, o) => a + Number(o.amount_due), 0);
+  const countOpen = (t: string) => (openItems ?? []).filter((o) => o.type === t).length;
+  const overdueOpen = (t: string) => (openItems ?? []).filter((o) => o.type === t && o.due_date && o.due_date < todayYmd).length;
+  const B = (n: number) => fmt(c?.base_currency ?? shop.currency, n);
   const when = (d: string | null) => d ? new Date(d).toLocaleString("en-ZA", { timeZone: shop.timezone }) : "Not yet";
   const M = (n: number) => fmt(shop.currency, n);
   const accounts = (c?.accounts ?? []) as AccountingAccount[];
@@ -552,10 +560,15 @@ async function AccountingTab() {
           <>
             <p className="hint">
               <b>{c.tenant_name}</b> · last sync {when(c.last_sync_at)}
-              {c.bank_balance != null && <> · bank balance {M(Number(c.bank_balance))} on {c.bank_as_of}</>}
               {c.base_currency && c.base_currency !== shop.currency && <> · {name} reports in {c.base_currency}, your store in {shop.currency}</>}
               {c.last_error && <> · {String(c.last_error).slice(0, 160)}</>}
             </p>
+            <section className="kpis three">
+              <Kpi hero label="Bank balance" value={c.bank_balance != null ? B(Number(c.bank_balance)) : "–"} sub={c.bank_as_of ? `All bank accounts, ${c.bank_as_of}` : "After the first sync"} />
+              <Kpi label="Customers owe you" value={B(sumOpen("ACCREC"))} sub={`${countOpen("ACCREC")} unpaid invoices · ${overdueOpen("ACCREC")} overdue`} />
+              <Kpi label="You owe suppliers" value={B(sumOpen("ACCPAY"))} sub={`${countOpen("ACCPAY")} unpaid bills · ${overdueOpen("ACCPAY")} overdue`} />
+            </section>
+            <p className="hint">These feed your <a href="/forecast">cash flow forecast</a>: it starts from this bank balance, with invoices and bills placed by due date.</p>
             <div className="rowform">
               <form action={syncAccountingNow}><button type="submit" className="ghost">Sync now</button></form>
               <a className="btn ghost" href={loginUrl(provider!)} target="_blank" rel="noopener">Reconnect</a>
