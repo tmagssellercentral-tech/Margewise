@@ -45,3 +45,22 @@ describe("QuickBooks Profit and Loss by month", () => {
     expect(rows[1].values).toEqual(["1,000.00", "", "1,000.00"]);
   });
 });
+
+import { safeAccountsServer, safeApiDomain, txnAmount } from "../src/lib/zoho";
+
+describe("Zoho Books", () => {
+  it("only trusts Zoho accounts servers and API domains", () => {
+    expect(safeAccountsServer("https://accounts.zoho.sa")).toBe("https://accounts.zoho.sa");
+    expect(safeAccountsServer("https://accounts.zohocloud.ca")).toBe("https://accounts.zohocloud.ca");
+    expect(safeAccountsServer("https://evil.example.com")).toBe("https://accounts.zoho.com");
+    expect(safeAccountsServer("https://accounts.zoho.com.evil.io")).toBe("https://accounts.zoho.com");
+    expect(safeApiDomain("https://www.zohoapis.eu", "https://accounts.zoho.eu")).toBe("https://www.zohoapis.eu");
+    expect(safeApiDomain(undefined, "https://accounts.zoho.in")).toBe("https://www.zohoapis.in");
+    expect(safeApiDomain("https://bad.example", "https://accounts.zohocloud.ca")).toBe("https://www.zohoapis.ca");
+  });
+  it("counts debits as costs and credits as reversals", () => {
+    expect(txnAmount({ debit_amount: "1,200.50", credit_amount: 0 })).toBe(1200.5);
+    expect(txnAmount({ debit_amount: 0, credit_amount: 200 })).toBe(-200);
+    expect(txnAmount({ debit_or_credit: "credit", amount: 50 })).toBe(-50);
+  });
+});

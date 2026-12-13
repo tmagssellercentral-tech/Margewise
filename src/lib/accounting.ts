@@ -8,8 +8,10 @@ import { decrypt, encrypt } from "./shopify-app";
 import { addDays, localDate } from "./dates";
 import type { FixedCost } from "./engine";
 
-export type Provider = "xero" | "quickbooks";
-export const PROVIDER_NAME: Record<Provider, string> = { xero: "Xero", quickbooks: "QuickBooks" };
+export type Provider = "xero" | "quickbooks" | "zoho";
+export const PROVIDER_NAME: Record<Provider, string> = { xero: "Xero", quickbooks: "QuickBooks", zoho: "Zoho Books" };
+/** Provider details kept with the connection, e.g. Zoho's data centre. */
+export type Extra = Record<string, string>;
 
 export interface AccountingAccount { id: string; code: string; name: string; type: string; total12m: number }
 export interface OpenItem { invoice_id: string; type: "ACCPAY" | "ACCREC"; contact: string | null; number: string | null; due_date: string | null; amount_due: number; currency: string | null }
@@ -22,12 +24,13 @@ export interface AccountingPull {
   open: OpenItem[];
 }
 interface ProviderApi {
-  refresh(refreshToken: string): Promise<{ access_token: string; refresh_token: string }>;
-  pull(token: string, tenant: string, today: string): Promise<AccountingPull>;
+  refresh(refreshToken: string, extra: Extra): Promise<{ access_token: string; refresh_token: string }>;
+  pull(token: string, tenant: string, today: string, extra: Extra): Promise<AccountingPull>;
 }
 
 async function api(p: Provider): Promise<ProviderApi> {
   if (p === "quickbooks") { const m = await import("./quickbooks"); return { refresh: m.qbRefresh, pull: m.pullQuickBooks }; }
+  if (p === "zoho") { const m = await import("./zoho"); return { refresh: m.zohoRefresh, pull: m.pullZoho }; }
   const m = await import("./xero");
   return { refresh: m.xeroRefresh, pull: m.pullXero };
 }
@@ -63,7 +66,7 @@ export const lastDay = (ym1: string) => addDays(shiftMonth(ym1, 1), -1);
 export const num = (v: unknown) => Number(String(v ?? "0").replace(/,/g, "")) || 0;
 
 /** Saves a new connection (or replaces the store's existing one, whichever provider it was). */
-export async function saveConnection(shopId: string, provider: Provider, refreshToken: string, tenants: { id: string; name: string }[]) {
+export async function saveConnection(shopId: string, provider: Provider, refreshToken: string, tenants: { id: string; name: string }[], extra: Extra = {}) {
   const { data: old } = await db().from("accounting_connections").select("provider").eq("shop_id", shopId).maybeSingle();
   if (old && old.provider !== provider) {
     await db().from("accounting_expenses").delete().eq("shop_id", shopId);
@@ -71,7 +74,7 @@ export async function saveConnection(shopId: string, provider: Provider, refresh
   }
   const first = tenants.length === 1 ? tenants[0] : null;
   const { error } = await db().from("accounting_connections").upsert({
-    shop_id: shopId, provider, refresh_token_enc: encrypt(refreshToken), tenants, tenant_id: first?.id ?? null, tenant_name: first?.name ?? null,
+    shop_id: shopId, provider, extra, refresh_token_enc: encrypt(refreshToken), tenants, tenant_id: first?.id ?? null, tenant_name: first?.name ?? null,
     connected_at: new Date().toISOString(), last_error: null,
     ...(old && old.provider !== provider ? { mapping: {}, accounts: [], bank_balance: null, bank_as_of: null } : {}),
   }, { onConflict: "shop_id" });
@@ -86,10 +89,11 @@ export async function syncAccounting(shop: Shop) {
   try {
     const p = await api(c.provider as Provider);
     // Both providers rotate refresh tokens, so the new one is saved straight away.
-    const t = await p.refresh(decrypt(c.refresh_token_enc));
+    const extra = (c.extra ?? {}) as Extra;
+    const t = await p.refresh(decrypt(c.refresh_token_enc), extra);
     await db().from("accounting_connections").update({ refresh_token_enc: encrypt(t.refresh_token) }).eq("shop_id", shop.id);
     const today = localDate(new Date(), shop.timezone);
-    const r = await p.pull(t.access_token, c.tenant_id, today);
+    const r = await p.pull(t.access_token, c.tenant_id, today, extra);
 
     const cur = monthStart(today);
     const ids = new Set(r.accounts.map((a) => a.id));

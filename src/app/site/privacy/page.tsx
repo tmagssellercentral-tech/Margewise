@@ -146,9 +146,9 @@ export default function Privacy() {
         data straight away.
       </p>
 
-      <h2 id="accounting-data">Xero and QuickBooks accounting data</h2>
+      <h2 id="accounting-data">Xero, QuickBooks and Zoho Books accounting data</h2>
       <p>
-        When a merchant connects Xero or QuickBooks Online, they sign in to that service and choose an organisation or company. Margewise then
+        When a merchant connects Xero, QuickBooks Online or Zoho Books, they sign in to that service and choose an organisation or company. Margewise then
         reads, and never changes, its name and currency, its chart of accounts, its monthly profit and loss for operating expenses, its bank
         account balances, and its unpaid bills and invoices (contact name, number, due date and amount due). We use this only to show the
         merchant their overheads and cash position inside Margewise. This data is never sold, shared, or used to train AI models.

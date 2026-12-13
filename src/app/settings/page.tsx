@@ -29,6 +29,7 @@ import { makeState } from "@/lib/meta-connect";
 import { importCostFile, connectTakealotKey, syncTakealotNow, disconnectTakealot, chooseAccountingOrg, saveAccountingMapping, syncAccountingNow, disconnectAccounting } from "./actions";
 import { xeroConnectAvailable, xeroLoginUrl } from "@/lib/xero";
 import { quickbooksConnectAvailable, quickbooksLoginUrl } from "@/lib/quickbooks";
+import { zohoConnectAvailable, zohoLoginUrl } from "@/lib/zoho";
 import { ACCOUNTING_CATEGORIES, PROVIDER_NAME, type AccountingAccount, type Provider } from "@/lib/accounting";
 import { chooseAdsProfiles, disconnectAmazon, disconnectAmazonAds, syncAmazonAdsNow, syncAmazonNow } from "./actions";
 import { amazonAdsAvailable, type AdsProfile } from "@/lib/amazon-ads";
@@ -511,7 +512,7 @@ async function AccountingTab() {
     return (
       <div className="card">
         <h2>Accounting software</h2>
-        <p className="hint">Use your real overheads from Xero or QuickBooks in your P&amp;L, and your bank balance and unpaid bills in your cash flow forecast. Available on the Growth plan and above.</p>
+        <p className="hint">Use your real overheads from Xero, QuickBooks or Zoho Books in your P&amp;L, and your bank balance and unpaid bills in your cash flow forecast. Available on the Growth plan and above.</p>
         <UpgradeLink shop={shop}>Upgrade to Growth</UpgradeLink>
       </div>
     );
@@ -524,14 +525,14 @@ async function AccountingTab() {
   const label = (k: string) => k === "skip" ? "Leave out" : k[0].toUpperCase() + k.slice(1);
   const provider = c?.provider as Provider | undefined;
   const name = provider ? PROVIDER_NAME[provider] : "";
-  const loginUrl = (p: Provider) => p === "xero" ? xeroLoginUrl(shop.id) : quickbooksLoginUrl(shop.id);
-  const options = ([["xero", xeroConnectAvailable()], ["quickbooks", quickbooksConnectAvailable()]] as [Provider, boolean][]).filter(([, ok]) => ok);
+  const loginUrl = (p: Provider) => p === "xero" ? xeroLoginUrl(shop.id) : p === "zoho" ? zohoLoginUrl(shop.id) : quickbooksLoginUrl(shop.id);
+  const options = ([["xero", xeroConnectAvailable()], ["quickbooks", quickbooksConnectAvailable()], ["zoho", zohoConnectAvailable()]] as [Provider, boolean][]).filter(([, ok]) => ok);
   return (
     <>
       <div className="card">
         <h2>{provider ? name : "Accounting software"}</h2>
         <p className="hint">
-          Margewise reads your books in Xero or QuickBooks Online: your operating expenses by month, your bank balance and your unpaid bills and
+          Margewise reads your books in Xero, QuickBooks Online or Zoho Books: your operating expenses by month, your bank balance and your unpaid bills and
           invoices. Your overheads then come from your real books instead of typed-in fixed costs, and the cash flow forecast starts from your
           actual bank balance. Margewise never changes anything in your books.
         </p>
