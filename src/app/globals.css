@@ -463,3 +463,6 @@ table.cohort td.payback { outline: 2px solid var(--brand); outline-offset: -2px;
 .cf-table td.st-low, .cf-table td.st-overdrawn { color: #c0392b; }
 .cf-table .fill { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 12px; }
 .cf-src { color: var(--muted); font-weight: 400; }
+
+.app-help { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 16px 32px; }
+.app-help a { color: inherit; text-decoration: underline; }

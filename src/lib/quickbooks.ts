@@ -46,6 +46,8 @@ async function tokenRequest(form: Record<string, string>): Promise<{ access_toke
   });
   const b = await res.json().catch(() => ({}));
   if (!res.ok || !b.access_token) {
+    const tid = res.headers.get("intuit_tid");
+    console.error("quickbooks token error", { status: res.status, error: b.error, intuit_tid: tid });
     throw new Error(form.grant_type === "refresh_token" && (res.status === 400 || res.status === 401)
       ? "QuickBooks access was removed or expired: reconnect QuickBooks in Settings → Accounting"
       : `QuickBooks sign-in failed (${res.status}): ${b.error_description ?? b.error ?? "no details"}`);
@@ -62,7 +64,10 @@ async function qget<T>(token: string, realm: string, path: string, query: Record
     const b = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = b.Fault?.Error?.[0] ?? b.fault?.error?.[0];
-      throw new Error(`QuickBooks ${path} ${res.status}: ${err?.Detail ?? err?.Message ?? err?.detail ?? JSON.stringify(b).slice(0, 200)}`);
+      // intuit_tid identifies the request for Intuit support; it is logged and kept in the saved error.
+      const tid = res.headers.get("intuit_tid");
+      console.error("quickbooks api error", { path, status: res.status, intuit_tid: tid });
+      throw new Error(`QuickBooks ${path} ${res.status}: ${err?.Detail ?? err?.Message ?? err?.detail ?? JSON.stringify(b).slice(0, 200)}${tid ? ` (intuit_tid ${tid})` : ""}`);
     }
     return b as T;
   }
