@@ -3,7 +3,7 @@ import { pageMeta } from "../seo";
 
 export const metadata = pageMeta("/privacy", "Privacy policy", "How Margewise collects, uses, stores and deletes Shopify store and advertising data.");
 
-const UPDATED = "12 December 2026";
+const UPDATED = "13 December 2026";
 
 export default function Privacy() {
   return (
@@ -146,13 +146,13 @@ export default function Privacy() {
         data straight away.
       </p>
 
-      <h2 id="xero-data">Xero accounting data</h2>
+      <h2 id="accounting-data">Xero and QuickBooks accounting data</h2>
       <p>
-        When a merchant connects Xero, they sign in to Xero and choose an organisation. Margewise then reads, and never changes, that
-        organisation&apos;s name and currency, its chart of accounts, its monthly profit and loss for operating expenses, its bank account
-        balances, and its unpaid bills and invoices (contact name, number, due date and amount due). We use this only to show the merchant
-        their overheads and cash position inside Margewise. Xero data is never sold, shared, or used to train AI models. Disconnecting Xero
-        deletes the connection and the Xero data straight away.
+        When a merchant connects Xero or QuickBooks Online, they sign in to that service and choose an organisation or company. Margewise then
+        reads, and never changes, its name and currency, its chart of accounts, its monthly profit and loss for operating expenses, its bank
+        account balances, and its unpaid bills and invoices (contact name, number, due date and amount due). We use this only to show the
+        merchant their overheads and cash position inside Margewise. This data is never sold, shared, or used to train AI models.
+        Disconnecting deletes the connection and the accounting data straight away.
       </p>
 
       <h2>Requests from shoppers</h2>

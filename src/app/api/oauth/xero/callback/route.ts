@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { readState } from "@/lib/meta-connect";
-import { completeXeroConnection, syncXero } from "@/lib/xero";
+import { completeXeroConnection } from "@/lib/xero";
+import { syncAccounting } from "@/lib/accounting";
 import { resultPage as page } from "@/lib/oauth-page";
 import { db } from "@/lib/db";
 
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
   if (!code) return page("Xero wasn’t connected", "Xero didn’t return a sign-in code. Please try again.", back);
   try {
     const r = await completeXeroConnection(shopId, code);
-    if (r.chosen && shop) after(() => syncXero({ ...shop, vat_rate: Number(shop.vat_rate) }).catch((e) => console.error("xero first load", e)));
+    if (r.chosen && shop) after(() => syncAccounting({ ...shop, vat_rate: Number(shop.vat_rate) }).catch((e) => console.error("xero first load", e)));
     const msg = r.tenants === 0 ? "You’re signed in, but no Xero organisation was shared. Connect again and tick your organisation."
       : r.chosen ? "Your Xero organisation is connected. Margewise is reading your last 12 months of overheads and your bank balance; go back to Margewise to check how each account is used."
       : `You shared ${r.tenants} Xero organisations. Go back to Margewise and choose the one for this store.`;

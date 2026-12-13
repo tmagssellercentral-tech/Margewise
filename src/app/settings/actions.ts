@@ -569,45 +569,45 @@ export async function connectTakealotKey(f: FormData) { await run(f, _connectTak
 export async function syncTakealotNow(f: FormData) { await run(f, () => _syncTakealotNow(), "marketplaces"); }
 export async function disconnectTakealot(f: FormData) { await run(f, () => _disconnectTakealot(), "marketplaces"); }
 
-// ---------- Accounting (Xero) ----------
+// ---------- Accounting (Xero or QuickBooks) ----------
 
-async function _chooseXeroOrg(f: FormData) {
+async function _chooseAccountingOrg(f: FormData) {
   const shop = await getShop();
-  const { data: c } = await db().from("xero_connections").select("tenants").eq("shop_id", shop.id).maybeSingle();
+  const { data: c } = await db().from("accounting_connections").select("tenants").eq("shop_id", shop.id).maybeSingle();
   const t = (c?.tenants as { id: string; name: string }[] | undefined)?.find((x) => x.id === str(f, "tenant"));
   if (!t) throw new Error("Choose one of the organisations you shared");
-  await must(db().from("xero_connections").update({ tenant_id: t.id, tenant_name: t.name, mapping: {}, accounts: [] }).eq("shop_id", shop.id));
-  await must(db().from("xero_expenses").delete().eq("shop_id", shop.id));
-  const { syncXero } = await import("@/lib/xero");
-  await syncXero(shop);
+  await must(db().from("accounting_connections").update({ tenant_id: t.id, tenant_name: t.name, mapping: {}, accounts: [] }).eq("shop_id", shop.id));
+  await must(db().from("accounting_expenses").delete().eq("shop_id", shop.id));
+  const { syncAccounting } = await import("@/lib/accounting");
+  await syncAccounting(shop);
 }
 
-async function _saveXeroMapping(f: FormData) {
+async function _saveAccountingMapping(f: FormData) {
   const shop = await getShop();
-  const { XERO_CATEGORIES } = await import("@/lib/xero");
-  const { data: c } = await db().from("xero_connections").select("mapping, accounts").eq("shop_id", shop.id).maybeSingle();
-  if (!c) throw new Error("Xero isn't connected");
+  const { ACCOUNTING_CATEGORIES } = await import("@/lib/accounting");
+  const { data: c } = await db().from("accounting_connections").select("mapping, accounts").eq("shop_id", shop.id).maybeSingle();
+  if (!c) throw new Error("No accounting software is connected");
   const mapping = { ...(c.mapping as Record<string, string>) };
   for (const a of c.accounts as { id: string }[]) {
     const v = str(f, `map_${a.id}`);
-    if ((XERO_CATEGORIES as readonly string[]).includes(v)) mapping[a.id] = v;
+    if ((ACCOUNTING_CATEGORIES as readonly string[]).includes(v)) mapping[a.id] = v;
   }
-  await must(db().from("xero_connections").update({ mapping, use_for_fixed: f.get("use_for_fixed") === "on" }).eq("shop_id", shop.id));
+  await must(db().from("accounting_connections").update({ mapping, use_for_fixed: f.get("use_for_fixed") === "on" }).eq("shop_id", shop.id));
   await recomputeRecent(shop);
 }
 
-async function _syncXeroNow() {
+async function _syncAccountingNow() {
   const shop = await getShop();
-  const { syncXero } = await import("@/lib/xero");
-  await syncXero(shop);
+  const { syncAccounting } = await import("@/lib/accounting");
+  await syncAccounting(shop);
   await recomputeRecent(shop);
 }
 
-async function _disconnectXero() {
+async function _disconnectAccounting() {
   const shop = await getShop();
-  await must(db().from("xero_connections").delete().eq("shop_id", shop.id));
-  await must(db().from("xero_expenses").delete().eq("shop_id", shop.id));
-  await must(db().from("xero_open_invoices").delete().eq("shop_id", shop.id));
+  await must(db().from("accounting_connections").delete().eq("shop_id", shop.id));
+  await must(db().from("accounting_expenses").delete().eq("shop_id", shop.id));
+  await must(db().from("accounting_open_items").delete().eq("shop_id", shop.id));
   await recomputeRecent(shop);
 }
 
@@ -619,7 +619,7 @@ async function recomputeRecent(shop: Awaited<ReturnType<typeof getShop>>) {
   await recompute(shop, addDays(today, -120), today);
 }
 
-export async function chooseXeroOrg(f: FormData) { await run(f, _chooseXeroOrg, "accounting"); }
-export async function saveXeroMapping(f: FormData) { await run(f, _saveXeroMapping, "accounting"); }
-export async function syncXeroNow(f: FormData) { await run(f, () => _syncXeroNow(), "accounting"); }
-export async function disconnectXero(f: FormData) { await run(f, () => _disconnectXero(), "accounting"); }
+export async function chooseAccountingOrg(f: FormData) { await run(f, _chooseAccountingOrg, "accounting"); }
+export async function saveAccountingMapping(f: FormData) { await run(f, _saveAccountingMapping, "accounting"); }
+export async function syncAccountingNow(f: FormData) { await run(f, () => _syncAccountingNow(), "accounting"); }
+export async function disconnectAccounting(f: FormData) { await run(f, () => _disconnectAccounting(), "accounting"); }
