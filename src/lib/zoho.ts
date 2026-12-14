@@ -149,7 +149,12 @@ export async function pullZoho(token: string, org: string, today: string, extra:
     const bills = await list<Doc>(api, token, "/bills", "bills", { ...q, filter_by: status }, 10).catch(() => [] as Doc[]);
     bills.forEach((b) => add(b, "ACCPAY"));
   }
-  for (const inv of await list<Doc>(api, token, "/invoices", "invoices", { ...q, filter_by: "Status.Unpaid" }, 10)) add(inv, "ACCREC");
+  // Zoho's status filters overlap (an invoice can be sent and overdue), so several are read and de-duplicated;
+  // a filter Zoho doesn't recognise is skipped rather than failing the sync.
+  for (const status of ["Status.Unpaid", "Status.Sent", "Status.Viewed", "Status.OverDue", "Status.PartiallyPaid"]) {
+    const invs = await list<Doc>(api, token, "/invoices", "invoices", { ...q, filter_by: status }, 10).catch(() => [] as Doc[]);
+    invs.forEach((inv) => add(inv, "ACCREC"));
+  }
 
   return { currency: orgInfo.organization?.currency_code ?? null, accounts, expenses, balance, open: [...open.values()] };
 }
