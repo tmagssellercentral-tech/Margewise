@@ -28,11 +28,11 @@ describe("noon key and login token", () => {
 describe("export categories", () => {
   const raw = { export_categories: [
     { export_category_code: "catalog_export", name: "Catalog", params: [] },
-    { export_category_code: "partner_transactions_item", name: "Transaction view (item level)", params: [{ name: "from_date" }, { name: "to_date" }] },
+    { export_category_code: "noon_financeweb_transactionviewreportonitemlevel", params: { fields: { to_date: { required: true }, from_date: { required: true } } } },
   ] };
   it("finds the item-level transaction view and its date params", () => {
     const c = pickTransactionCategory(readCategories(raw))!;
-    expect(c.code).toBe("partner_transactions_item");
+    expect(c.code).toBe("noon_financeweb_transactionviewreportonitemlevel");
     expect(dateParams(c.params)).toEqual({ from: "from_date", to: "to_date" });
     expect(dateParams(["start_date", "end_date"])).toEqual({ from: "start_date", to: "end_date" });
   });

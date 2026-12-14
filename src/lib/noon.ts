@@ -93,7 +93,9 @@ export function readCategories(raw: unknown): Category[] {
   return list.map((c) => {
     const code = String(c.export_category_code ?? c.code ?? c.category_code ?? "");
     const label = String(c.name ?? c.title ?? c.display_name ?? c.label ?? code);
-    const ps = c.params ?? c.parameters ?? c.param_spec ?? c.params_spec ?? [];
+    // noon nests them as { params: { fields: { from_date: { required: true }, ... } } }.
+    const rawPs = c.params ?? c.parameters ?? c.param_spec ?? c.params_spec ?? [];
+    const ps = (rawPs as { fields?: unknown }).fields ?? rawPs;
     const params = Array.isArray(ps)
       ? ps.map((p) => typeof p === "string" ? p : String((p as Record<string, unknown>).name ?? (p as Record<string, unknown>).key ?? (p as Record<string, unknown>).code ?? ""))
       : Object.keys(ps as object);
