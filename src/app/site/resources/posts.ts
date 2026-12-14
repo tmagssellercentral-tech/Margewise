@@ -21,6 +21,22 @@ export interface Post {
   facts: string[];
   faqs: { q: string; a: string }[];
   cta?: string;
+  dek?: string; // one-line subtitle under the title
+  coverTitle?: string; // short title for the cover card (defaults to the keyword)
+}
+
+const slugify = (t: string) => t.toLowerCase().replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** The body with ids on each h2 (for the table of contents) and the inline call to action filled in. */
+export function prepare(html: string, ctaHtml: string): { html: string; toc: { id: string; text: string }[] } {
+  const toc: { id: string; text: string }[] = [];
+  const out = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_m, inner: string) => {
+    const text = inner.replace(/<[^>]+>/g, "").trim();
+    const id = slugify(text);
+    toc.push({ id, text });
+    return `<h2 id="${id}">${inner}</h2>`;
+  }).replace("<!--cta-->", ctaHtml);
+  return { html: out, toc };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);

@@ -1,26 +1,49 @@
 [
   {
     "slug": "break-even-roas",
-    "title": "Break-Even ROAS: Formula, Examples and How to Use It",
+    "title": "Break-Even ROAS: The Formula, Worked Examples and How to Use It",
     "metaTitle": "Break-Even ROAS: Formula, Examples and Calculator Guide",
-    "description": "How to calculate break-even ROAS with the formula 1 ÷ margin, worked examples, a margin table and what to include in your costs.",
+    "description": "Break-even ROAS is 1 ÷ your margin before ads. Learn the formula, see worked examples and charts, avoid the gross-margin trap and set a profitable target ROAS.",
     "category": "Advertising profit",
     "keyword": "break even roas",
     "published": "2026-12-14",
     "updated": "2026-12-14",
-    "answer": "<strong>Break-even ROAS is 1 divided by your profit margin before ad spend.</strong> A store keeping 25 cents of every sales dollar after product cost, fees, shipping and returns breaks even at a ROAS of 4.0. Below that, each ad dollar loses money. Above it, the ad earns profit.",
+    "answer": "<strong>Break-even ROAS is 1 divided by your margin before ad spend.</strong> If a store keeps 25 cents of every sales dollar after product cost, payment fees, shipping, packaging and returns, it breaks even at a ROAS of 4.0. Below that, every ad dollar loses money; above it, the ad makes a profit.",
     "facts": [
-      "Formula: break-even ROAS = 1 ÷ margin before ads",
-      "ROAS = revenue from ads ÷ ad spend",
-      "Use contribution margin, not gross margin",
-      "Your break-even moves when shipping, fees or returns change"
+      "Break-even ROAS = 1 ÷ margin before ads (contribution margin, not gross margin)",
+      "Using gross margin makes break-even look lower than it is, so losing campaigns look profitable",
+      "Target ROAS = 1 ÷ (margin before ads − the profit margin you want)",
+      "Work it out per product or per campaign when margins differ, not one blended number",
+      "Platform ROAS and MER measure different things: read them side by side"
     ],
     "faqs": [
-      { "q": "What is a good break-even ROAS?", "a": "There is no universal good number. It is set by your own margin: a store with a 40% margin before ads breaks even at 2.5, while a store with a 20% margin needs 5." },
-      { "q": "Is break-even ROAS the same as target ROAS?", "a": "No. Break-even ROAS is the point where an ad earns back its own cost with zero profit. Target ROAS sits above it and is the level that leaves the profit you want." },
-      { "q": "Which margin should I use?", "a": "Use the margin left after product cost, payment fees, shipping, packaging, returns and tax, but before ad spend. Using gross margin alone makes the break-even figure too low." },
-      { "q": "Does break-even ROAS change for repeat customers?", "a": "Yes. If a customer buys again, lifetime value can justify running first orders at or below break-even, but only if repeat buying is measured and not assumed." }
+      {
+        "q": "What is a good break-even ROAS?",
+        "a": "There is no universal good number, because it is set by your own margin. A store with a 40% margin before ads breaks even at 2.5, while a store with a 20% margin needs 5.0. The lower your break-even ROAS, the more room you have to scale ads."
+      },
+      {
+        "q": "Is break-even ROAS the same as target ROAS?",
+        "a": "No. Break-even ROAS is the point where an ad earns back its own cost and leaves zero profit. Target ROAS sits above it: it is the ROAS that leaves the profit margin you want, calculated as 1 ÷ (margin before ads − desired profit margin)."
+      },
+      {
+        "q": "Which margin should I use to calculate break-even ROAS?",
+        "a": "Use the margin left after every cost that moves with an order: product cost, payment fees, shipping, packaging, returns and any sales tax or VAT you don't keep, but before ad spend. Using gross margin (sales minus product cost only) makes the break-even figure too low."
+      },
+      {
+        "q": "How do I convert a ROAS percentage into a number?",
+        "a": "Divide by 100. A ROAS of 400% is 4.0, meaning $4 of revenue for every $1 of ad spend. A break-even ROAS of 2.39 is 239%."
+      },
+      {
+        "q": "Should break-even ROAS include VAT or sales tax?",
+        "a": "Work with revenue and costs excluding VAT or sales tax, because that tax is passed on to the government. If your ad platform reports revenue including tax, your real ROAS is lower than it shows, so compare like with like."
+      },
+      {
+        "q": "Can I run ads below break-even ROAS?",
+        "a": "Sometimes, if new customers reliably buy again. Lifetime value can justify a first order at or below break-even, but only when repeat purchases are measured from your own data, not assumed."
+      }
     ],
-    "cta": "Skip the spreadsheet. Margewise works out break-even ROAS from your real per-order costs on Shopify and your marketplaces, and judges every ad platform and campaign against it."
+    "cta": "Skip the spreadsheet. Margewise works out break-even ROAS from your real costs on every order, across your store and marketplaces, and shows every ad platform and campaign against it.",
+    "dek": "The one number that tells you whether an ad is making you money or just making you revenue, and how to work it out from your real costs.",
+    "coverTitle": "Break-even ROAS"
   }
 ]

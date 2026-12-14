@@ -13,9 +13,30 @@ Posts appear at https://margewise.io/resources/<slug>. Each post is two things i
    - `facts`: 3 to 5 short key facts.
    - `faqs`: 3 to 5 questions with plain-text answers (they become FAQ structured data).
    - `cta` (optional): one or two sentences for the closing call to action.
+   - `dek`: a one-line subtitle under the title. `coverTitle`: two to four words for the cover card (defaults to the keyword).
 
 2. **The body in `<slug>.html`**: only the article sections, using `<h2>`, `<h3>`, `<p>`, `<ul>`, `<ol>`, `<table>` (with `<thead>`/`<tbody>`), `<strong>`, `<em>` and `<a>`.
    Do not include `<html>`, `<head>`, `<style>`, `<script>`, the title, byline, answer box, key facts, FAQs or call to action: the page template adds those, plus breadcrumbs, structured data (BlogPosting, FAQPage, BreadcrumbList), the sitemap entry and related posts.
    Link to other posts and pages with site paths, e.g. `<a href="/tools/break-even-roas-calculator">`.
+
+## What makes a good post here
+
+Aim for 1,500 to 2,000 words: longer than a basic explainer, shorter than an encyclopaedia. Every post should have:
+- **At least two visuals**, built from the components below (no image files needed).
+- **Internal links** (3 to 6) to the calculator, solution pages (`/solutions/profit-dashboard`, `/solutions/ad-profit-tracking`, `/solutions/product-profit`, `/solutions/profit-and-loss`, `/solutions/customer-ltv-cac`, `/solutions/cost-tracking`), `/pricing`, `/integrations` and other posts.
+- **External links** (2 to 4) to authoritative sources (Shopify, Google, Meta, Amazon, tax authorities, well-known experts), opened in a new tab: `<a href="..." rel="noopener" target="_blank">`.
+- **One worked example** with real-looking numbers carried through the whole post, every figure checked.
+- `<!--cta-->` once, about halfway down, where the inline call to action should appear.
+- Each `<h2>` phrased the way people search or ask (they become the table of contents).
+
+### Visual components (copy from break-even-roas.html)
+- **Formula card**: `<div class="ig-formula">` with `ig-formula-eq` and `ig-frac` for fractions.
+- **Where the money goes**: `<figure class="ig"><div class="ig-stack">` with `<span style="width:38%" class="c1">` segments (`c1` to `c5`, `keep`) and an `ig-legend` list.
+- **Profit/loss bars**: `<div class="ig-bars">` rows with `<b class="neg|pos" style="--w:53%">` (or `class="zero"`).
+- **Line chart**: an inline `<svg class="ig-chart">` with `grid`, `ylab`, `xlab`, `line`, `dot` and `note` classes.
+- **Wrong vs right**: `<div class="ig-compare">` with `.bad` and `.good` cards.
+- **Numbered steps**: `<ol class="ig-steps">`.
+- Tables: plain `<table>` with `<thead>`/`<tbody>`; they're styled automatically.
+Every `figure`/visual needs a `<figcaption>` and a `role="img" aria-label="..."` describing the numbers in words.
 
 Rules: every number must be correct and checkable; competitors may be named only with accurate, publicly verifiable facts; no claims about Margewise features it doesn't have; never mention Flexi Muscles' own figures.

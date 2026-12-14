@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE } from "../brand";
 import { crumbsLd, JsonLd, pageMeta } from "../seo";
+import { Cover } from "./cover";
 import { nice, posts } from "./posts";
 
 export const revalidate = 3600;
@@ -12,7 +13,7 @@ export default function Resources() {
   const list = posts();
   const groups = [...new Set(list.map((p) => p.category))];
   return (
-    <main className="s-doc res">
+    <main className="s-doc res res-index">
       <JsonLd data={crumbsLd([["Home", "/"], ["Resources", "/resources"]])} />
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "CollectionPage", name: "Margewise Resources", url: `${SITE}/resources`,
@@ -27,9 +28,10 @@ export default function Resources() {
       {groups.map((g) => (
         <section key={g}>
           <h2>{g}</h2>
-          <div className="res-list">
+          <div className="rp-cards">
             {list.filter((p) => p.category === g).map((p) => (
-              <Link key={p.slug} href={`/resources/${p.slug}`} className="res-card">
+              <Link key={p.slug} href={`/resources/${p.slug}`} className="rp-card">
+                <Cover category={p.category} title={p.coverTitle ?? p.keyword} small />
                 <b>{p.title}</b>
                 <span>{p.description}</span>
                 <small>{nice(p.published)}</small>
