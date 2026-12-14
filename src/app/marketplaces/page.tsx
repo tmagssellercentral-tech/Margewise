@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getShop } from "@/lib/db";
 import { localDate } from "@/lib/dates";
 import { resolveRange } from "@/lib/range";
-import { previewEnabled } from "@/lib/preview";
 import { type AmazonLine, type AmazonReport } from "@/lib/amazon-report";
 import { CHANNEL_LABEL, connectedMarketplaces, MARKET_REPORT, type Market } from "@/lib/channels";
 import { Shell } from "../shell";
@@ -17,7 +15,6 @@ import { ChannelSelect } from "../components/channel-select";
 export const dynamic = "force-dynamic";
 
 export default async function Marketplaces({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  if (!(await previewEnabled())) notFound();
   const sp = await searchParams;
   const shop = await getShop();
   const today = localDate(new Date(), shop.timezone);

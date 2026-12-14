@@ -1,7 +1,5 @@
-import { notFound } from "next/navigation";
 import { getReport } from "@/lib/report";
 import { loadCohorts, type Cohort } from "@/lib/cohorts";
-import { previewEnabled } from "@/lib/preview";
 import { PLANS, planOf } from "@/lib/plans";
 import { Shell } from "../shell";
 import { RangePicker } from "../components/range-picker";
@@ -21,7 +19,6 @@ type View = (typeof VIEWS)[number]["key"];
 const monthLabel = (m: string) => new Date(m + "T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 
 export default async function Customers({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  if (!(await previewEnabled())) notFound();
   const sp = await searchParams;
   const view: View = VIEWS.some((v) => v.key === sp.view) ? (sp.view as View) : "revenue";
   const { shop, today, range, cur } = await getReport(sp, "30d", false);

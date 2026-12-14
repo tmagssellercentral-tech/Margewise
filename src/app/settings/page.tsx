@@ -44,8 +44,8 @@ const TABS: { key: string; label: string; preview?: boolean }[] = [
   { key: "products", label: "Products" },
   { key: "fixed", label: "Fixed costs" },
   { key: "ads", label: "Ad platforms" },
-  { key: "marketplaces", label: "Marketplaces", preview: true },
-  { key: "accounting", label: "Accounting", preview: true },
+  { key: "marketplaces", label: "Marketplaces" },
+  { key: "accounting", label: "Accounting" },
   { key: "email", label: "Daily email" },
   { key: "plan", label: "Plan" },
 ];
@@ -797,9 +797,12 @@ async function MarketplacesTab() {
 }
 
 const PLAN_POINTS: Record<string, string[]> = {
-  free: ["Up to 100 orders a month", "True profit dashboard", "Profit & loss, expenses, exports", "All ad platforms"],
-  starter: ["Up to 500 orders a month", "Everything in Free", "Customer acquisition cost (CAC)", "14-day free trial"],
-  growth: ["Up to 1,500 orders a month", "Everything in Starter", "Repeat purchase rate and LTV", "Campaign profit vs break-even"],
+  free: ["Up to 100 orders a month", "True profit dashboard", "Profit & loss, expenses, exports", "All ad platforms", "Amazon, Takealot and noon marketplaces"],
+  starter: ["Up to 500 orders a month", "Everything in Free", "Customer acquisition cost (CAC)", "Profit simulator", "14-day free trial"],
+  growth: [
+    "Up to 1,500 orders a month", "Everything in Starter", "13-week cash flow forecast", "Xero, QuickBooks or Zoho Books",
+    "Customer cohorts, repeat rate and LTV", "Campaign profit vs break-even",
+  ],
   scale: ["Up to 5,000 orders a month", "Everything in Growth", "Priority support"],
 };
 
@@ -835,7 +838,7 @@ async function PlanTab() {
           </div>
         ))}
       </div>
-      <p className="hint">More than {PLANS.scale.orderLimit!.toLocaleString("en-US")} orders a month? Email support@margewise.io about the Plus plan. Prices in US dollars, billed by Shopify with your store&apos;s other charges.</p>
+      <p className="hint">Orders count across your store and any connected marketplaces. More than {PLANS.scale.orderLimit!.toLocaleString("en-US")} orders a month? Email support@margewise.io about the Plus plan. Prices in US dollars, billed by Shopify with your store&apos;s other charges.</p>
       <UpgradeLink shop={shop}>Change plan</UpgradeLink>
     </div>
     <form action={saveReferralCode} className="card form">

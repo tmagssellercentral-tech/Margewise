@@ -1,6 +1,4 @@
-import { notFound } from "next/navigation";
 import { getReport } from "@/lib/report";
-import { previewEnabled } from "@/lib/preview";
 import { PLANS, planOf } from "@/lib/plans";
 import { Shell } from "../shell";
 import { Locked } from "../components/plan";
@@ -11,7 +9,6 @@ import { cashflowData } from "@/lib/cashflow-data";
 export const dynamic = "force-dynamic";
 
 export default async function Forecast({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  if (!(await previewEnabled())) notFound();
   const sp = await searchParams;
   const { shop, range, cur } = await getReport({ ...sp, range: "30d" }, "30d", false);
   const plan = planOf(shop);

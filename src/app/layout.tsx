@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 const NAV: [string, string, boolean?][] = [
   ["/pnl", "Profit & loss"], ["/expenses", "Expenses"], ["/products", "Products"],
-  ["/customers", "Customers", true], ["/marketplaces", "Marketplaces", true], ["/forecast", "Forecast", true],
+  ["/customers", "Customers"], ["/marketplaces", "Marketplaces"], ["/forecast", "Forecast"],
   ["/marketing", "Marketing"], ["/orders", "Orders"], ["/settings", "Settings"],
 ];
 
@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </s-app-nav>
         )}
         {children}
-        {embedded && preview && (
+        {embedded && (
           <footer className="app-help">
             Need help? Email <a href="mailto:support@margewise.io">support@margewise.io</a> or visit the{" "}
             <a href="https://margewise.io/help" target="_blank" rel="noopener">help centre</a>.
