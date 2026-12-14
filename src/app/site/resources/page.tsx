@@ -6,7 +6,7 @@ import { nice, posts } from "./posts";
 export const revalidate = 3600;
 
 export const metadata = pageMeta("/resources", "Resources: Ecommerce Profit Guides",
-  "Guides on true profit for Shopify and marketplace sellers: margins, fees, break-even ROAS, MER, POAS and cash flow, for stores in the US, UK, Canada, Australia, UAE, South Africa and the EU.");
+  "Guides on true profit for ecommerce sellers, on their own store and on marketplaces: margins, fees, break-even ROAS, MER, POAS and cash flow.");
 
 export default function Resources() {
   const list = posts();
@@ -21,8 +21,8 @@ export default function Resources() {
       <p className="crumbs"><Link href="/">Home</Link> / Resources</p>
       <h1>Resources</h1>
       <p className="lead">
-        Plain-English guides to the numbers behind a profitable online store: margins, fees, ad metrics and cash flow. Written for Shopify and
-        marketplace sellers in the US, UK, Canada, Australia, the UAE, South Africa and Europe.
+        Plain-English guides to the numbers behind a profitable online business: margins, fees, ad metrics and cash flow. Written for ecommerce
+        sellers everywhere, whether you sell through your own store, on marketplaces or both.
       </p>
       {groups.map((g) => (
         <section key={g}>
