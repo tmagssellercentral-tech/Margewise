@@ -549,6 +549,14 @@ async function AccountingTab() {
           options.length
             ? <div className="rowform">{options.map(([p]) => <a key={p} className="btn" href={loginUrl(p)} target="_blank" rel="noopener">Connect {PROVIDER_NAME[p]}</a>)}</div>
             : <p className="hint">The accounting connection is being set up.</p>
+        ) : !c.tenant_id && !(c.tenants as unknown[]).length ? (
+          <>
+            <p className="hint">You&apos;re signed in to {name}, but this login has no organisation in it yet. Create one in {name} (a free trial works), then click Reconnect.</p>
+            <div className="rowform">
+              <a className="btn" href={loginUrl(provider!)} target="_blank" rel="noopener">Reconnect</a>
+              <form action={disconnectAccounting}><button type="submit" className="ghost">Disconnect</button></form>
+            </div>
+          </>
         ) : !c.tenant_id ? (
           <form action={chooseAccountingOrg} className="rowform">
             <label>Organisation for this store
