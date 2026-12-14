@@ -15,6 +15,7 @@ describe("defaultCategory", () => {
     expect(defaultCategory("Accounting fees")).toBe("accounting");
     expect(defaultCategory("Insurance")).toBe("insurance");
     expect(defaultCategory("Telephone & internet")).toBe("utilities");
+    expect(defaultCategory("Light Power & Heating")).toBe("utilities");
     expect(defaultCategory("Interest paid")).toBe("loan repayments");
     expect(defaultCategory("General expenses")).toBe("other");
   });

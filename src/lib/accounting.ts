@@ -50,7 +50,7 @@ export function defaultCategory(name: string): string {
   if (/software|subscription|saas|hosting|computer/.test(n)) return "software";
   if (/account|audit|bookkeep|legal|professional/.test(n)) return "accounting";
   if (/insurance/.test(n)) return "insurance";
-  if (/electric|water|utilit|telephone|phone|mobile|internet|data/.test(n)) return "utilities";
+  if (/electric|power|heating|water|utilit|telephone|phone|mobile|internet|data/.test(n)) return "utilities";
   if (/interest|loan/.test(n)) return "loan repayments";
   if (/marketing|promotion|design|photograph|influencer|sponsorship/.test(n)) return "marketing (non-ads)";
   return "other";
