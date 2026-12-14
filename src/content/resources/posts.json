@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "break-even-roas",
+    "title": "Break-Even ROAS: Formula, Examples and How to Use It",
+    "metaTitle": "Break-Even ROAS: Formula, Examples and Calculator Guide",
+    "description": "How to calculate break-even ROAS with the formula 1 ÷ margin, worked examples, a margin table and what to include in your costs.",
+    "category": "Advertising profit",
+    "keyword": "break even roas",
+    "published": "2026-12-14",
+    "updated": "2026-12-14",
+    "answer": "<strong>Break-even ROAS is 1 divided by your profit margin before ad spend.</strong> A store keeping 25 cents of every sales dollar after product cost, fees, shipping and returns breaks even at a ROAS of 4.0. Below that, each ad dollar loses money. Above it, the ad earns profit.",
+    "facts": [
+      "Formula: break-even ROAS = 1 ÷ margin before ads",
+      "ROAS = revenue from ads ÷ ad spend",
+      "Use contribution margin, not gross margin",
+      "Your break-even moves when shipping, fees or returns change"
+    ],
+    "faqs": [
+      { "q": "What is a good break-even ROAS?", "a": "There is no universal good number. It is set by your own margin: a store with a 40% margin before ads breaks even at 2.5, while a store with a 20% margin needs 5." },
+      { "q": "Is break-even ROAS the same as target ROAS?", "a": "No. Break-even ROAS is the point where an ad earns back its own cost with zero profit. Target ROAS sits above it and is the level that leaves the profit you want." },
+      { "q": "Which margin should I use?", "a": "Use the margin left after product cost, payment fees, shipping, packaging, returns and tax, but before ad spend. Using gross margin alone makes the break-even figure too low." },
+      { "q": "Does break-even ROAS change for repeat customers?", "a": "Yes. If a customer buys again, lifetime value can justify running first orders at or below break-even, but only if repeat buying is measured and not assumed." }
+    ],
+    "cta": "Skip the spreadsheet. Margewise works out break-even ROAS from your real per-order costs on Shopify and your marketplaces, and judges every ad platform and campaign against it."
+  }
+]

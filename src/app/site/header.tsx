@@ -44,6 +44,7 @@ export function Header() {
           <Link href="/pricing">Pricing</Link>
           <Link href="/integrations">Integrations</Link>
           <Link href="/tools/break-even-roas-calculator">Free calculator</Link>
+          <Link href="/resources">Resources</Link>
           <Link href="/support">Support</Link>
         </nav>
         <div className="hdr-cta">
@@ -64,6 +65,7 @@ export function Header() {
           <Link href="/pricing">Pricing</Link>
           <Link href="/integrations">Integrations</Link>
           <Link href="/tools/break-even-roas-calculator">Break-even ROAS calculator</Link>
+          <Link href="/resources">Resources</Link>
           <Link href="/support">Support</Link>
           <a className="btn primary" href={cta.href}>{cta.label}</a>
         </div>
