@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { generateKeyPairSync, createVerify } from "node:crypto";
+import { dateParams, isAdFee, isPayout, nextWindow, noonJwt, noonRows, parseNoonKey, pickTransactionCategory, readCategories, readNoonFile } from "../src/lib/noon";
+
+describe("noon key and login token", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  it("reads the key file, including escaped newlines", () => {
+    const k = parseNoonKey(JSON.stringify({ key_id: "k1", private_key: pem.replace(/\n/g, "\\n"), project_code: "PRJ1" }));
+    expect(k.private_key).toContain("\n");
+    expect(() => parseNoonKey("{}")).toThrow(/missing/);
+    expect(() => parseNoonKey("not json")).toThrow(/key file/);
+  });
+  it("signs an RS256 JWT with sub, iat in seconds and a fresh jti", () => {
+    const key = { key_id: "k1", private_key: pem, project_code: "P" };
+    const t = noonJwt(key, 1_800_000_000_123);
+    const [h, b, s] = t.split(".");
+    expect(JSON.parse(Buffer.from(h, "base64url").toString())).toEqual({ alg: "RS256", typ: "JWT" });
+    const body = JSON.parse(Buffer.from(b, "base64url").toString());
+    expect(body.sub).toBe("k1");
+    expect(body.iat).toBe(1_800_000_000);
+    expect(body.jti).toMatch(/[0-9a-f-]{36}/);
+    expect(createVerify("RSA-SHA256").update(`${h}.${b}`).verify(publicKey, Buffer.from(s, "base64url"))).toBe(true);
+    expect(noonJwt(key)).not.toBe(noonJwt(key));
+  });
+});
+
+describe("export categories", () => {
+  const raw = { export_categories: [
+    { export_category_code: "catalog_export", name: "Catalog", params: [] },
+    { export_category_code: "partner_transactions_item", name: "Transaction view (item level)", params: [{ name: "from_date" }, { name: "to_date" }] },
+  ] };
+  it("finds the item-level transaction view and its date params", () => {
+    const c = pickTransactionCategory(readCategories(raw))!;
+    expect(c.code).toBe("partner_transactions_item");
+    expect(dateParams(c.params)).toEqual({ from: "from_date", to: "to_date" });
+    expect(dateParams(["start_date", "end_date"])).toEqual({ from: "start_date", to: "end_date" });
+  });
+  it("returns nothing when the key can't download it", () => {
+    expect(pickTransactionCategory(readCategories({ export_categories: [{ export_category_code: "catalog_export", name: "Catalog" }] }))).toBeNull();
+  });
+});
+
+describe("transaction view file", () => {
+  const csv = [
+    "Contract Order Nr,Contract Title,Reference Number,Order Number,Item Number,Order Date,Transaction Date,Title,SKU,Partner SKU,Transaction Type,Currency,Net Proceeds,Referral Fee,Fulfillment & Logistic Fee,Shipping Credits,Other Order Fee,Order Subsidies,Non-Order Fee,Non-Order Subsidy,Others,Total",
+    "MP1,Noon AE,R1,NAE1,I1,2026-12-01,2026-12-03,Rebounder,N1,FM-REB,Order,AED,\"1,050.00\",-157.50,-25.00,0,0,10,0,0,0,877.50",
+    "MP1,Noon AE,R2,,,,2026-12-05,Sponsored Products Ads,,,Statement Fee,AED,0,0,0,0,0,0,-200,0,0,-200",
+    "MP1,Noon AE,R3,,,,2026-12-06,Payout,,,Payout,AED,0,0,0,0,0,0,0,0,-677.50,-677.50",
+  ].join("\n");
+  it("reads rows by header name and dates orders by order date", async () => {
+    const { records, headers } = await readNoonFile(Buffer.from(csv));
+    expect(headers).toContain("fulfillment_logistic_fee");
+    const rows = noonRows(records);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toMatchObject({ order_nr: "NAE1", partner_sku: "FM-REB", report_date: "2026-12-01", txn_date: "2026-12-03", net_proceeds: 1050, referral_fee: -157.5, fulfillment_fee: -25, order_subsidies: 10, currency: "AED" });
+    expect(rows[1]).toMatchObject({ report_date: "2026-12-05", non_order_fee: -200, txn_type: "Statement Fee" });
+  });
+  it("reads gzipped files too", async () => {
+    const { gzipSync } = await import("node:zlib");
+    const { records } = await readNoonFile(gzipSync(Buffer.from(csv)));
+    expect(noonRows(records)).toHaveLength(3);
+  });
+  it("tells ads, payouts and fees apart", () => {
+    expect(isAdFee("Sponsored Products Ads")).toBe(true);
+    expect(isAdFee("Storage Fee")).toBe(false);
+    expect(isPayout("Payout")).toBe(true);
+    expect(isPayout("Balance Transfer")).toBe(true);
+    expect(isPayout("Statement Fee")).toBe(false);
+  });
+});
+
+describe("sync windows", () => {
+  it("loads 90 days in month steps, then re-reads the last 21 days", () => {
+    expect(nextWindow(null, "2026-12-14")).toEqual({ from: "2026-09-15", to: "2026-10-15", catchUp: true });
+    expect(nextWindow("2026-10-15", "2026-12-14")).toEqual({ from: "2026-10-16", to: "2026-11-15", catchUp: true });
+    expect(nextWindow("2026-12-13", "2026-12-14")).toEqual({ from: "2026-11-22", to: "2026-12-13", catchUp: false });
+  });
+});

@@ -23,7 +23,7 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
   const today = localDate(new Date(), shop.timezone);
   const range = resolveRange(sp.range ?? "30d", today, sp.from, sp.to);
   const connected = await connectedMarketplaces(shop);
-  const options: Market[] = connected.length ? connected : ["amazon", "takealot"];
+  const options: Market[] = connected.length ? connected : ["amazon", "takealot", "noon"];
   const channel: Market = options.includes(sp.channel as Market) ? (sp.channel as Market) : options[0];
   const name = CHANNEL_LABEL[channel];
   const r = await MARKET_REPORT[channel](shop, range.from, range.to);
@@ -52,7 +52,7 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
             <Kpi label={`${name} fees`} value={M(-(t.fees + t.accountFees + (t.inbound ?? 0)))} sub={t.sales ? `${pct(-(t.fees + t.accountFees + (t.inbound ?? 0)) / t.sales)} of sales` : undefined} />
             <Kpi label="Refunds" value={M(-t.refunds)} />
             <Kpi label="Product cost" value={M(t.cogs)} sub={r.missingCost.length ? `${r.missingCost.length} SKUs without a cost` : undefined} />
-            <Kpi label={`${name} ads`} value={M(t.ads)} sub={r.adsSource === "api" ? "daily spend from Amazon Ads" : channel === "takealot" ? "ad credit bought" : "Sponsored Products, as invoiced"} />
+            <Kpi label={`${name} ads`} value={M(t.ads)} sub={r.adsSource === "api" ? "daily spend from Amazon Ads" : channel === "takealot" ? "ad credit bought" : channel === "noon" ? "ad fees on noon statements" : "Sponsored Products, as invoiced"} />
           </div>
 
           <div className="panel">
@@ -60,10 +60,10 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
             <table className="data">
               <tbody>
                 <tr><td>Sales{shop.vat_registered ? " (excl. VAT)" : ""}</td><td>{M(t.sales)}</td></tr>
-                <tr><td>Promotions</td><td>{M(t.promotions)}</td></tr>
+                <tr><td>{channel === "noon" ? "Shipping credits and noon subsidies" : "Promotions"}</td><td>{M(t.promotions)}</td></tr>
                 <tr><td>Refunds</td><td>{M(t.refunds)}</td></tr>
-                <tr><td>{channel === "takealot" ? "Takealot fees on orders (success, fulfilment, courier collection)" : "Amazon fees on orders (referral, fulfilment, closing)"}</td><td>{M(t.fees)}</td></tr>
-                <tr><td>Account fees (subscription, storage{channel === "takealot" ? ", removals, penalties" : ""})</td><td>{M(t.accountFees)}</td></tr>
+                <tr><td>{channel === "takealot" ? "Takealot fees on orders (success, fulfilment, courier collection)" : channel === "noon" ? "Noon fees on orders (referral, fulfilment and logistics, other order fees)" : "Amazon fees on orders (referral, fulfilment, closing)"}</td><td>{M(t.fees)}</td></tr>
+                <tr><td>{channel === "noon" ? "Statement fees (storage, subscriptions and other fees not tied to an order)" : <>Account fees (subscription, storage{channel === "takealot" ? ", removals, penalties" : ""})</>}</td><td>{M(t.accountFees)}</td></tr>
                 {t.inbound ? <tr><td>Inbound shipping to Takealot (TCS collections to their DCs)</td><td>{M(t.inbound)}</td></tr> : null}
                 <tr><td>Reimbursements and adjustments</td><td>{M(t.reimbursements)}</td></tr>
                 <tr><td>Product cost</td><td>{M(-t.cogs)}</td></tr>
@@ -73,7 +73,9 @@ export default async function Marketplaces({ searchParams }: { searchParams: Pro
               </tbody>
             </table>
             <p className="note">
-              {channel === "takealot"
+              {channel === "noon"
+                ? "Sales are dated by order date, from noon’s transaction view (its settlement report), and converted into your store’s currency. Items whose proceeds are reversed count as refunds. Ad spend comes from statement fees for ads; other statement fees count as account fees."
+                : channel === "takealot"
                 ? "Sales are dated by order date. Cancelled orders are left out; returned items count as refunds, and Takealot keeps the fulfilment and courier fees on them. Ad spend counts when you buy ad credit, and account fees when Takealot charges them."
                 : "Amounts are dated when Amazon posts them (a sale when it ships, a refund when it’s issued). Ads are counted when Amazon invoices them, so a month can carry ad spend from late the month before."}{" "}
               Refunded items are treated as not resellable: their product cost isn&apos;t added back.
@@ -168,7 +170,7 @@ function AdsPanel({ r, M, name }: { r: AmazonReport; M: (n: number) => string; n
       <div className="ph"><h2>{name} ads</h2></div>
       <div className="kpis four">
         <Kpi label="Break-even ACOS" value={pct(breakEven)} sub="the most ads can cost, as a % of sales, before you lose money" />
-        <Kpi label="Actual ACOS" value={pct(acos)} sub={api ? `ad spend ÷ ${M(t.adSales)} sales credited to ads` : name === "Takealot" ? "Takealot doesn’t share the sales its ads bring in" : "needs the Amazon Ads connection (Settings → Marketplaces)"} />
+        <Kpi label="Actual ACOS" value={pct(acos)} sub={api ? `ad spend ÷ ${M(t.adSales)} sales credited to ads` : name === "Takealot" || name === "Noon" ? `${name} doesn’t share the sales its ads bring in` : "needs the Amazon Ads connection (Settings → Marketplaces)"} />
         <Kpi label="TACOS" value={pct(tacos)} sub={`ad spend ${M(t.ads)} ÷ all ${name} sales`} />
         <Kpi label="True ROAS" value={roas == null ? "–" : `${roas.toFixed(2)}x`} sub={`all ${name} sales ÷ ad spend`} />
       </div>
@@ -194,7 +196,9 @@ function AdsPanel({ r, M, name }: { r: AmazonReport; M: (n: number) => string; n
         </div>
       )}
       <p className="note">
-        {name === "Takealot"
+        {name === "Noon"
+          ? "Sales include VAT. noon doesn’t share which sales its ads bring in, so there’s no actual ACOS: compare TACOS with break-even ACOS instead. If TACOS is lower, your noon ads are profitable across the account. Ad spend counts when noon charges it on your statement."
+          : name === "Takealot"
           ? "Sales include VAT. Takealot doesn’t share which sales its ads bring in, so there’s no actual ACOS: compare TACOS with break-even ACOS instead. If TACOS is lower, your Takealot ads are profitable across the account. Ad spend counts when you buy ad credit, so short date ranges can be uneven."
           : <>Sales include VAT and promotions, as Amazon Ads reports them. ACOS above break-even (in red) means that campaign loses money after
             product cost and Amazon fees. {api ? "Ad sales use Amazon’s attribution: 7 days for Sponsored Products, 14 days for Brands and Display."

@@ -70,7 +70,7 @@ export function choosePeriods(today: string, sp: Record<string, string | undefin
 }
 
 const PLATFORM: Record<string, string> = {
-  amazon: "Amazon", takealot: "Takealot", meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat",
+  amazon: "Amazon", takealot: "Takealot", noon: "Noon", meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat",
   microsoft: "Microsoft", x: "X", influencer: "Influencers", manual: "Other",
 };
 const pname = (p: string) => PLATFORM[p] ?? p.replace(/_/g, " ");

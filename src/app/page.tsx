@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 type SP = Promise<Record<string, string | undefined>>;
 
 const PLATFORM: Record<string, string> = {
-  shopify: "Shopify", amazon: "Amazon", takealot: "Takealot", meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat",
+  shopify: "Shopify", amazon: "Amazon", takealot: "Takealot", noon: "Noon", meta: "Meta", google: "Google", tiktok: "TikTok", pinterest: "Pinterest", snapchat: "Snapchat",
   microsoft: "Microsoft", x: "X", influencer: "Influencers", manual: "Other",
 };
 const pname = (p: string) => PLATFORM[p] ?? p.replace(/_/g, " ");

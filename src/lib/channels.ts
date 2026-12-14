@@ -5,26 +5,30 @@
 import { db, type Shop } from "./db";
 import { amazonReport, type AmazonReport } from "./amazon-report";
 import { takealotReport } from "./takealot";
+import { noonReport } from "./noon";
 import { daysBetween } from "./dates";
 import type { RangeData } from "./report";
 import type { Totals } from "./engine";
 
-export type Market = "amazon" | "takealot";
+export type Market = "amazon" | "takealot" | "noon";
 export type Channel = "all" | "shopify" | Market;
-export const CHANNEL_LABEL: Record<Channel, string> = { all: "Total", shopify: "Shopify store", amazon: "Amazon", takealot: "Takealot" };
+export const CHANNEL_LABEL: Record<Channel, string> = { all: "Total", shopify: "Shopify store", amazon: "Amazon", takealot: "Takealot", noon: "Noon" };
 
 /** Marketplace reports, all in the same shape. */
 export const MARKET_REPORT: Record<Market, (shop: Shop, from: string, to: string) => Promise<AmazonReport>> = {
-  amazon: amazonReport, takealot: takealotReport,
+  amazon: amazonReport, takealot: takealotReport, noon: noonReport,
 };
 
 /** Marketplaces this store has connected. */
 export async function connectedMarketplaces(shop: Shop): Promise<Market[]> {
-  const [{ count: a }, { count: t }] = await Promise.all([
+  const [{ count: a }, { count: t }, { count: n }] = await Promise.all([
     db().from("amazon_connections").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
     db().from("takealot_connections").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
+    db().from("noon_connections").select("id", { count: "exact", head: true }).eq("shop_id", shop.id),
   ]);
-  return [...((a ?? 0) > 0 ? ["amazon" as const] : []), ...((t ?? 0) > 0 ? ["takealot" as const] : [])];
+  return [
+    ...((a ?? 0) > 0 ? ["amazon" as const] : []), ...((t ?? 0) > 0 ? ["takealot" as const] : []), ...((n ?? 0) > 0 ? ["noon" as const] : []),
+  ];
 }
 
 export function pickChannel(requested: string | undefined, markets: Channel[]): Channel {

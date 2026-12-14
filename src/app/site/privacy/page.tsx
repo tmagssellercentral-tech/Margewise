@@ -3,7 +3,7 @@ import { pageMeta } from "../seo";
 
 export const metadata = pageMeta("/privacy", "Privacy policy", "How Margewise collects, uses, stores and deletes Shopify store and advertising data.");
 
-const UPDATED = "13 December 2026";
+const UPDATED = "14 December 2026";
 
 export default function Privacy() {
   return (
@@ -144,6 +144,14 @@ export default function Privacy() {
         account transactions (fees, payments and ad credit), to calculate their profit. Takealot doesn&apos;t give us customer names or
         addresses. The key is stored encrypted and never changes anything on Takealot. Disconnecting Takealot deletes the key and the Takealot
         data straight away.
+      </p>
+
+      <h2 id="noon-data">noon seller data</h2>
+      <p>
+        When a merchant connects noon, they upload a service account key they create in noon&apos;s partner portal. We use it only to download
+        that merchant&apos;s own transaction view (order and item numbers, dates, SKUs, amounts, currencies and noon&apos;s fees, statement fees
+        and payouts) to calculate their profit. It doesn&apos;t include customer names or addresses. The key is stored encrypted and is never used
+        to change anything on noon. Disconnecting noon deletes the key and the noon data straight away.
       </p>
 
       <h2 id="accounting-data">Xero, QuickBooks and Zoho Books accounting data</h2>

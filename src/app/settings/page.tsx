@@ -26,7 +26,7 @@ import { previewEnabled } from "@/lib/preview";
 import { amazonConnections } from "@/lib/amazon-connect";
 import { amazonConnectAvailable, MARKETPLACES, REGION_NAMES } from "@/lib/amazon";
 import { makeState } from "@/lib/meta-connect";
-import { importCostFile, connectTakealotKey, syncTakealotNow, disconnectTakealot, chooseAccountingOrg, saveAccountingMapping, syncAccountingNow, disconnectAccounting } from "./actions";
+import { importCostFile, connectTakealotKey, syncTakealotNow, disconnectTakealot, connectNoonKey, syncNoonNow, disconnectNoon, chooseAccountingOrg, saveAccountingMapping, syncAccountingNow, disconnectAccounting } from "./actions";
 import { xeroConnectAvailable, xeroLoginUrl } from "@/lib/xero";
 import { quickbooksConnectAvailable, quickbooksLoginUrl } from "@/lib/quickbooks";
 import { zohoConnectAvailable, zohoLoginUrl } from "@/lib/zoho";
@@ -636,6 +636,7 @@ async function MarketplacesTab() {
   }
   const conns = await amazonConnections(shop.id);
   const { data: tk } = await db().from("takealot_connections").select("seller_name, connected_at, last_sync_at, last_error").eq("shop_id", shop.id).maybeSingle();
+  const { data: nn } = await db().from("noon_connections").select("account_name, connected_at, last_sync_at, last_error, synced_through, pending").eq("shop_id", shop.id).maybeSingle();
   const { data: adsConns } = await db().from("amazon_ads_connections").select("id, region, profiles, profile_ids, last_sync_at, last_error").eq("shop_id", shop.id).order("connected_at");
   const state = makeState(shop.id, 60 * 60);
   const marketOptions = (["na", "eu", "fe"] as const).map((r) => (
@@ -717,6 +718,39 @@ async function MarketplacesTab() {
             <div className="rowform">
               <input name="api_key" type="password" autoComplete="off" placeholder="Takealot API key" required aria-label="Takealot API key" />
               <button type="submit">Connect Takealot</button>
+            </div>
+          </form>
+        )}
+      </div>
+      <div className="card form">
+        <h2>Noon</h2>
+        <p className="hint">
+          See your noon sales in the UAE, Saudi Arabia and Egypt, with referral and fulfilment fees, statement fees and ad fees, next to your store and
+          converted into {shop.currency}. Margewise only reads your reports: it never changes listings, prices or stock.
+        </p>
+        {nn ? (
+          <>
+            <p className="hint">
+              <b>{nn.account_name ?? "noon account"}</b> · connected {when(nn.connected_at)} · last sync {when(nn.last_sync_at)}
+              {nn.synced_through ? ` · data up to ${nn.synced_through}` : " · first report loading"}
+              {nn.pending ? " · noon is preparing a report" : ""}
+              {nn.last_error ? ` · ${String(nn.last_error).slice(0, 160)}` : ""}
+            </p>
+            <div className="rowform">
+              <form action={syncNoonNow}><button type="submit" className="ghost">Sync now</button></form>
+              <form action={disconnectNoon}><button type="submit" className="ghost">Disconnect</button></form>
+            </div>
+          </>
+        ) : (
+          <form action={connectNoonKey}>
+            <p className="hint">
+              In noon&apos;s partner portal, open <b>API Users</b>, add a service account, give its user a <b>Finance</b> (or Project Owner) role,
+              and create a key with <b>no IP restriction</b>. noon downloads a <b>.json</b> key file once: upload it here.{" "}
+              <a href="https://margewise.io/help/noon" target="_blank" rel="noopener">Step-by-step guide →</a>
+            </p>
+            <div className="rowform">
+              <input name="key_file" type="file" accept=".json,application/json" required aria-label="noon key file (.json)" />
+              <button type="submit">Connect noon</button>
             </div>
           </form>
         )}

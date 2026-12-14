@@ -62,8 +62,11 @@ export async function usage(shop: Shop, today: string) {
     .eq("shop_id", shop.id).eq("kind", "sale").gte("posted_at", today.slice(0, 8) + "01").limit(50000);
   const { data: tka } = await db().from("takealot_sales").select("order_id, sale_status")
     .eq("shop_id", shop.id).gte("order_date", today.slice(0, 8) + "01").limit(50000);
+  const { data: nn } = await db().from("noon_transactions").select("order_nr, net_proceeds")
+    .eq("shop_id", shop.id).gte("report_date", today.slice(0, 8) + "01").ilike("txn_type", "order%").gt("net_proceeds", 0).limit(50000);
   const orders = (count ?? 0) + new Set((amz ?? []).map((r) => r.order_id).filter(Boolean)).size
-    + new Set((tka ?? []).filter((r) => !/cancel/i.test(r.sale_status ?? "")).map((r) => r.order_id).filter(Boolean)).size;
+    + new Set((tka ?? []).filter((r) => !/cancel/i.test(r.sale_status ?? "")).map((r) => r.order_id).filter(Boolean)).size
+    + new Set((nn ?? []).map((r) => r.order_nr).filter(Boolean)).size;
   const limit = plan.orderLimit;
   return {
     plan, orders, limit,

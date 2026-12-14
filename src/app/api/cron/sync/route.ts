@@ -7,6 +7,7 @@ import { syncPartnerTransactions } from "@/lib/affiliates";
 import { syncAllAmazon } from "@/lib/amazon-sync";
 import { syncAllAmazonAds } from "@/lib/amazon-ads";
 import { syncAllTakealot } from "@/lib/takealot";
+import { syncAllNoon } from "@/lib/noon";
 import { syncAllAccounting } from "@/lib/accounting";
 
 export const maxDuration = 300;
@@ -31,7 +32,9 @@ export async function GET(req: Request) {
   try { amazonAds = await syncAllAmazonAds(today); } catch (e) { result.errors.push(`amazon ads: ${e}`); }
   let takealot: unknown = null;
   try { takealot = await syncAllTakealot(); } catch (e) { result.errors.push(`takealot: ${e}`); }
+  let noon: unknown = null;
+  try { noon = await syncAllNoon(); } catch (e) { result.errors.push(`noon: ${e}`); }
   let accounting: unknown = null;
   try { accounting = await syncAllAccounting(); } catch (e) { result.errors.push(`accounting: ${e}`); }
-  return NextResponse.json({ ...result, stores, affiliateSales, amazon, amazonAds, takealot, accounting }, { status: result.errors.length ? 207 : 200 });
+  return NextResponse.json({ ...result, stores, affiliateSales, amazon, amazonAds, takealot, noon, accounting }, { status: result.errors.length ? 207 : 200 });
 }

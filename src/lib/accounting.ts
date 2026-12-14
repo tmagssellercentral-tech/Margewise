@@ -78,7 +78,7 @@ export const ACCOUNTING_CATEGORIES = ["salaries", "rent", "software", "accountin
 export function defaultCategory(name: string): string {
   const n = name.toLowerCase();
   if (/advert|marketing.*(online|digital|ads)|facebook|google ads|meta|tiktok|pinterest|ppc|sponsored/.test(n)) return "skip"; // ad platforms
-  if (/merchant|payment|stripe|paypal|payfast|yoco|peach|bank fee|card fee|shopify|amazon|takealot|commission/.test(n)) return "skip"; // payment and marketplace fees
+  if (/merchant|payment|stripe|paypal|payfast|yoco|peach|bank fee|card fee|shopify|amazon|takealot|noon|commission/.test(n)) return "skip"; // payment and marketplace fees
   if (/shipping|courier|postage|freight|delivery|packaging|fulfil/.test(n)) return "skip"; // order costs
   if (/depreciat|amorti|income tax|cost of (sales|goods)|purchases|stock|inventory/.test(n)) return "skip";
   if (/salar|wage|payroll|staff|employee|contractor|uif|paye|pension|commission paid/.test(n)) return "salaries";
