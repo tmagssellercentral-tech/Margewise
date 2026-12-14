@@ -9,7 +9,7 @@ import type { Report, RangeData } from "./report";
 import { computeCustomerMetrics } from "./customers";
 import type { Shop } from "./db";
 
-// MARGEWISE_LISTING=1 turns the demo into a fictional UK store for App Store screenshots:
+// MARGEWISE_LISTING=1 turns the demo into a fictional US store for App Store screenshots:
 // amounts scaled to pounds, generic payment gateways, no real store named anywhere.
 export const LISTING = process.env.MARGEWISE_LISTING === "1";
 const F = LISTING ? 1 / 23 : 1;

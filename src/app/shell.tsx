@@ -15,7 +15,7 @@ const NAV: { href: string; key: string; label: string; icon: string; preview?: b
 ];
 
 // The demo site (fictional store) shows only the pages that run on demo data.
-const DEMO_SITE = process.env.MARGEWISE_DEMO === "1" && process.env.MARGEWISE_LISTING === "1";
+const DEMO_SITE = process.env.MARGEWISE_DEMO === "1" && process.env.MARGEWISE_LISTING === "1" && process.env.MARGEWISE_FULLNAV !== "1";
 const DEMO_PAGES = new Set(["overview", "pnl", "products", "marketing"]);
 
 export async function Shell({ active, shopName, children, demo }: { active: string; shopName: string; children: React.ReactNode; demo?: boolean }) {
