@@ -128,17 +128,23 @@ export interface NoonRow {
   order_subsidies: number; non_order_fee: number; non_order_subsidy: number; others: number; total: number;
 }
 
+// Headers as noon's transaction view has them (fee columns say "including VAT"), with older spellings as fallbacks.
 const COLS: Record<keyof NoonRow, string[]> = {
-  contract: ["contract_order_nr", "contract_nr", "contract"], reference: ["reference_number", "reference_nr", "reference"],
-  order_nr: ["order_number", "order_nr", "order_no"], item_nr: ["item_number", "item_nr", "item_no"],
+  contract: ["contract", "contract_order_nr", "contract_nr"], reference: ["reference_nr", "reference_number", "reference"],
+  order_nr: ["order_nr", "order_number", "order_no"], item_nr: ["item_nr", "item_number", "item_no"],
   order_date: ["order_date"], txn_date: ["transaction_date", "date"], report_date: [],
-  title: ["title", "description"], sku: ["sku", "noon_sku"], partner_sku: ["partner_sku", "seller_sku"],
+  title: ["title", "description"], sku: ["skus", "sku", "noon_sku"], partner_sku: ["partner_skus", "partner_sku", "seller_sku"],
   txn_type: ["transaction_type", "type"], currency: ["currency", "currency_code"],
-  net_proceeds: ["net_proceeds", "net_proceed"], referral_fee: ["referral_fee", "referral_fees"],
-  fulfillment_fee: ["fulfillment_logistic_fee", "fulfilment_logistic_fee", "fulfillment_logistics_fee", "fulfillment_fee", "fulfilment_fee"],
-  shipping_credits: ["shipping_credits", "shipping_credit"], other_order_fee: ["other_order_fee", "other_order_fees"],
-  order_subsidies: ["order_subsidies", "order_subsidy"], non_order_fee: ["non_order_fee", "non_order_fees"],
-  non_order_subsidy: ["non_order_subsidy", "non_order_subsidies"], others: ["others", "other"], total: ["total", "total_amount"],
+  net_proceeds: ["net_proceeds", "net_proceed"],
+  referral_fee: ["referral_fee_including_vat", "referral_fees_including_vat", "referral_fee", "referral_fees"],
+  fulfillment_fee: ["fullfilment_logistics_fees_including_vat", "fulfillment_logistics_fees_including_vat", "fulfilment_logistics_fees_including_vat",
+    "fulfillment_logistic_fee", "fulfilment_logistic_fee", "fulfillment_logistics_fee", "fulfillment_fee", "fulfilment_fee"],
+  shipping_credits: ["shipping_credits_including_vat", "shipping_credits", "shipping_credit"],
+  other_order_fee: ["other_order_fees_including_vat", "other_order_fee_including_vat", "other_order_fee", "other_order_fees"],
+  order_subsidies: ["order_subsidies_including_vat", "order_subsidies", "order_subsidy"],
+  non_order_fee: ["non_order_fees_including_vat", "non_order_fee_including_vat", "non_order_fee", "non_order_fees"],
+  non_order_subsidy: ["non_order_subsidies_including_vat", "non_order_subsidy_including_vat", "non_order_subsidy", "non_order_subsidies"],
+  others: ["others_including_vat", "others", "other"], total: ["total", "total_amount"],
 };
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/&/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -154,7 +160,8 @@ export function noonRows(records: Record<string, string>[]): NoonRow[] {
     if (!type || !txn) continue;
     const order = parseDate(get("order_date") ?? "");
     const isOrder = /^order/i.test(type);
-    const s = (k: keyof NoonRow) => (get(k) ?? "").trim() || null;
+    // noon writes "NA" where a statement line has no order.
+    const s = (k: keyof NoonRow) => { const v = (get(k) ?? "").trim(); return v && !/^(na|n\/a|-)$/i.test(v) ? v : null; };
     out.push({
       contract: s("contract"), reference: s("reference"), order_nr: s("order_nr"), item_nr: s("item_nr"),
       order_date: order, txn_date: txn, report_date: isOrder && order ? order : txn,

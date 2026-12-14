@@ -61,6 +61,18 @@ describe("transaction view file", () => {
     const { records } = await readNoonFile(gzipSync(Buffer.from(csv)));
     expect(noonRows(records)).toHaveLength(3);
   });
+  it("reads noon's real headers (fees including VAT, plural SKU columns, NA for no order)", async () => {
+    const real = [
+      "Contract,Contract Title,Reference Nr,Order Nr,Item Nr,Order Date,Transaction Date,Title,SKUs,Partner SKUs,Transaction Type,Currency,Net Proceeds,Referral Fee (Including VAT),Fullfilment & Logistics Fees (Including VAT),Shipping Credits (Including VAT),Other Order Fees (Including VAT),Order Subsidies (Including VAT),Non-Order Fees (Including VAT),Non-Order Subsidies (Including VAT),Others (Including VAT),Total",
+      "MP1,Noon AE,R1,NAE1,NAE1-2,2026-09-12,2026-09-16,Bands,N1,FM-BAND,order,AED,39,-5.85,-9.33,0,0,0,0,0,0,23.82",
+      "MP1,Noon AE,R2,NA,,,2026-10-07,Advertising Fee,,,statement_fee,AED,0,0,0,0,0,0,-28.35,0,0,-28.35",
+    ].join("\n");
+    const rows = noonRows((await readNoonFile(Buffer.from(real))).records);
+    expect(rows[0]).toMatchObject({ sku: "N1", partner_sku: "FM-BAND", referral_fee: -5.85, fulfillment_fee: -9.33, total: 23.82 });
+    expect(rows[1]).toMatchObject({ order_nr: null, non_order_fee: -28.35, txn_type: "statement_fee" });
+    expect(isAdFee(rows[1].title)).toBe(true);
+    expect(isPayout("balance_transfer")).toBe(true);
+  });
   it("tells ads, payouts and fees apart", () => {
     expect(isAdFee("Sponsored Products Ads")).toBe(true);
     expect(isAdFee("Storage Fee")).toBe(false);
