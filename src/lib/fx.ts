@@ -1,7 +1,9 @@
 // Daily exchange rates for converting ad spend into the store's currency.
 // Source: European Central Bank reference rates via Frankfurter (free, no key). The ECB
 // publishes on working days only, so weekends and holidays use the last published rate.
-// It covers ~30 major currencies (USD, EUR, GBP, ZAR, INR, AUD, CAD...), not AED or NGN.
+// It covers ~30 major currencies (USD, EUR, GBP, ZAR, INR, AUD, CAD...). Gulf currencies the ECB
+// doesn't publish (AED, SAR, QAR, BHD, OMR, JOD) are pegged to the US dollar, so they go via USD
+// at their official peg. Others (e.g. NGN, KES, EGP) aren't supported yet.
 
 import { addDays, daysBetween } from "./dates";
 
@@ -24,9 +26,20 @@ export function fillDaily(published: Record<string, number>, from: string, to: s
   return out;
 }
 
+/** Units of the currency per US dollar, fixed by each central bank. */
+export const USD_PEGS: Record<string, number> = { AED: 3.6725, SAR: 3.75, QAR: 3.64, BHD: 0.376, OMR: 0.3845, JOD: 0.709 };
+
 /** Rate to multiply `from`-currency amounts by to get `to`-currency amounts, for each day. */
 export async function dailyRates(fromCcy: string, toCcy: string, from: string, to: string): Promise<Map<string, number>> {
   if (fromCcy === toCcy) return new Map(daysBetween(from, to).map((d) => [d, 1]));
+  const pf = USD_PEGS[fromCcy], pt = USD_PEGS[toCcy];
+  if (pf || pt) {
+    const viaUsd = pf ? (toCcy === "USD" ? new Map(daysBetween(from, to).map((d) => [d, 1])) : await dailyRates("USD", pt ? "USD" : toCcy, from, to))
+      : await dailyRates(fromCcy, "USD", from, to);
+    const out = new Map<string, number>();
+    for (const [d, r] of viaUsd) out.set(d, r * (pf ? 1 / pf : 1) * (pt ?? 1));
+    return out;
+  }
   // Start a week early so a range that opens on a weekend still has a rate.
   const url = `${BASE_URL}/${addDays(from, -7)}..${to}?base=${fromCcy}&symbols=${toCcy}`;
   const res = await fetch(url, { cache: "no-store" });

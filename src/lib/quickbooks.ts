@@ -122,7 +122,7 @@ const OVERHEAD_TYPES = new Set(["Expense", "Other Expense"]);
 
 export async function pullQuickBooks(token: string, realm: string, today: string): Promise<AccountingPull> {
   const prefs = await qget<{ QueryResponse?: { Preferences?: { CurrencyPrefs?: { HomeCurrency?: { value?: string } } }[] } }>(token, realm, "/query", { query: "select * from Preferences" });
-  const all = await query<{ Id: string; Name: string; AcctNum?: string; AccountType: string; CurrentBalance?: number; Active?: boolean }>(token, realm, "Account");
+  const all = await query<{ Id: string; Name: string; AcctNum?: string; AccountType: string; CurrentBalance?: number; Active?: boolean; CurrencyRef?: { value?: string } }>(token, realm, "Account");
   const accounts = all.filter((a) => OVERHEAD_TYPES.has(a.AccountType)).map((a) => ({ id: a.Id, code: a.AcctNum ?? "", name: a.Name, type: a.AccountType }));
 
   // Profit and Loss by month: the 11 full months before this one, plus this month to date.
@@ -137,7 +137,10 @@ export async function pullQuickBooks(token: string, realm: string, today: string
   }
 
   // Bank balance today: the current balance of every active bank account.
-  const balance = all.filter((a) => a.AccountType === "Bank" && a.Active !== false).reduce((s, a) => s + Number(a.CurrentBalance ?? 0), 0);
+  const bankAccts = all.filter((a) => a.AccountType === "Bank" && a.Active !== false);
+  const balance = bankAccts.reduce((s, a) => s + Number(a.CurrentBalance ?? 0), 0);
+  // With multicurrency on, each bank account's balance is in that account's own currency.
+  const bankBalances = bankAccts.map((a) => ({ amount: Number(a.CurrentBalance ?? 0), currency: a.CurrencyRef?.value ?? null }));
 
   // Unpaid bills (cash out) and invoices (cash in). Ids are only unique per entity, so they're prefixed.
   type Doc = { Id: string; DocNumber?: string; DueDate?: string; Balance?: number; CurrencyRef?: { value?: string }; VendorRef?: { name?: string }; CustomerRef?: { name?: string } };
@@ -148,5 +151,5 @@ export async function pullQuickBooks(token: string, realm: string, today: string
   for (const inv of await query<Doc>(token, realm, "Invoice", "Balance > '0'")) {
     open.push({ invoice_id: `invoice:${inv.Id}`, type: "ACCREC", contact: inv.CustomerRef?.name ?? null, number: inv.DocNumber ?? null, due_date: inv.DueDate ?? null, amount_due: Number(inv.Balance ?? 0), currency: inv.CurrencyRef?.value ?? null });
   }
-  return { currency: prefs.QueryResponse?.Preferences?.[0]?.CurrencyPrefs?.HomeCurrency?.value ?? null, accounts, expenses, balance, open: open.filter((o) => o.amount_due) };
+  return { currency: prefs.QueryResponse?.Preferences?.[0]?.CurrencyPrefs?.HomeCurrency?.value ?? null, accounts, expenses, balance, bankBalances, open: open.filter((o) => o.amount_due) };
 }

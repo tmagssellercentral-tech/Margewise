@@ -65,3 +65,51 @@ describe("Zoho Books", () => {
     expect(txnAmount({ debit_or_credit: "credit", amount: 50 })).toBe(-50);
   });
 });
+
+import { convertPull, type AccountingPull } from "../src/lib/accounting";
+import { dailyRates, USD_PEGS } from "../src/lib/fx";
+import { daysBetween } from "../src/lib/dates";
+
+describe("currency conversion", () => {
+  const pull: AccountingPull = {
+    currency: "ZAR",
+    accounts: [{ id: "a", code: "", name: "Rent", type: "EXPENSE" }],
+    expenses: [{ month: "2026-11-01", account_id: "a", amount: 1800 }],
+    balance: 3600,
+    open: [
+      { invoice_id: "1", type: "ACCPAY", contact: null, number: null, due_date: "2026-12-20", amount_due: 900, currency: "ZAR" },
+      { invoice_id: "2", type: "ACCREC", contact: null, number: null, due_date: "2026-12-20", amount_due: 100, currency: "EUR" },
+    ],
+  };
+  // Fake rates: ZAR→USD 0.05 in November, 0.06 in December; EUR→USD 1.1.
+  const fake = async (c: string, _to: string, from: string, to: string) =>
+    new Map(daysBetween(from, to).map((d) => [d, c === "EUR" ? 1.1 : d < "2026-12-01" ? 0.05 : 0.06]));
+
+  it("converts overheads by month and balances at today's rate", async () => {
+    const { pull: out, note, originals } = await convertPull(pull, "USD", "2026-12-14", fake);
+    expect(out.expenses[0].amount).toBe(90);
+    expect(out.balance).toBe(216);
+    expect(out.open.map((o) => o.amount_due)).toEqual([54, 110]);
+    expect(out.open.every((o) => o.currency === "USD")).toBe(true);
+    expect(originals.get("2")).toEqual({ amount: 100, currency: "EUR" });
+    expect(note).toContain("ZAR, EUR");
+  });
+  it("leaves books already in the store currency alone", async () => {
+    const r = await convertPull({ ...pull, currency: "USD", open: [] }, "USD", "2026-12-14", fake);
+    expect(r.note).toBeNull();
+    expect(r.pull.expenses[0].amount).toBe(1800);
+  });
+  it("uses bank accounts' own currencies when given", async () => {
+    const { pull: out } = await convertPull({ ...pull, open: [], bankBalances: [{ amount: 1000, currency: "ZAR" }, { amount: 10, currency: "EUR" }] }, "USD", "2026-12-14", fake);
+    expect(out.balance).toBe(71);
+  });
+});
+
+describe("pegged Gulf currencies", () => {
+  it("converts AED and SAR through their US dollar pegs without a lookup", async () => {
+    const aedUsd = await dailyRates("AED", "USD", "2026-12-01", "2026-12-02");
+    expect(aedUsd.get("2026-12-01")).toBeCloseTo(1 / USD_PEGS.AED, 10);
+    const aedSar = await dailyRates("AED", "SAR", "2026-12-01", "2026-12-01");
+    expect(aedSar.get("2026-12-01")).toBeCloseTo(3.75 / 3.6725, 10);
+  });
+});

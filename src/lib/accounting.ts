@@ -7,6 +7,40 @@ import { db, type Shop } from "./db";
 import { decrypt, encrypt } from "./shopify-app";
 import { addDays, localDate } from "./dates";
 import type { FixedCost } from "./engine";
+import { dailyRates } from "./fx";
+
+/**
+ * Converts a pull into the store's currency: monthly overheads at that month's average daily rate,
+ * the bank balance and unpaid bills and invoices at today's rate (each in its own currency).
+ * Returns the note shown to the merchant, or null when nothing needed converting.
+ */
+export async function convertPull(r: AccountingPull, store: string, today: string, rates = dailyRates) {
+  const from = shiftMonth(monthStart(today), -11);
+  const needed = new Set<string>();
+  const add = (c: string | null | undefined) => { if (c && c !== store) needed.add(c); };
+  add(r.currency); r.open.forEach((o) => add(o.currency)); r.bankBalances?.forEach((b) => add(b.currency));
+  if (!needed.size) return { pull: r, note: null as string | null, originals: new Map<string, { amount: number; currency: string | null }>() };
+  const table = new Map<string, Map<string, number>>();
+  for (const c of needed) table.set(c, await rates(c, store, from, today));
+  const todayRate = (c: string | null) => (!c || c === store ? 1 : table.get(c)!.get(today) ?? [...table.get(c)!.values()].pop()!);
+  const monthRate = (c: string | null, month: string) => {
+    if (!c || c === store) return 1;
+    const xs = [...table.get(c)!].filter(([d]) => d.startsWith(month.slice(0, 7))).map(([, v]) => v);
+    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : todayRate(c);
+  };
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const books = r.currency ?? store;
+  const originals = new Map(r.open.map((o) => [o.invoice_id, { amount: o.amount_due, currency: o.currency }]));
+  const pull: AccountingPull = {
+    ...r,
+    currency: store,
+    expenses: r.expenses.map((e) => ({ ...e, amount: round(e.amount * monthRate(books, e.month)) })),
+    balance: round(r.bankBalances ? r.bankBalances.reduce((s, b) => s + b.amount * todayRate(b.currency ?? books), 0) : r.balance * todayRate(books)),
+    open: r.open.map((o) => ({ ...o, amount_due: round(o.amount_due * todayRate(o.currency ?? books)), currency: store })),
+  };
+  const list = [...needed].join(", ");
+  return { pull, note: `Converted from ${list} to ${store}: overheads at each month's average rate, balances and unpaid items at today's rate.`, originals };
+}
 
 export type Provider = "xero" | "quickbooks" | "zoho";
 export const PROVIDER_NAME: Record<Provider, string> = { xero: "Xero", quickbooks: "QuickBooks", zoho: "Zoho Books" };
@@ -18,6 +52,8 @@ export interface OpenItem { invoice_id: string; type: "ACCPAY" | "ACCREC"; conta
 /** What a provider returns from one sync. */
 export interface AccountingPull {
   currency: string | null;
+  /** Bank accounts in their own currencies, when they can differ from the books' currency (QuickBooks). */
+  bankBalances?: { amount: number; currency: string | null }[];
   accounts: Omit<AccountingAccount, "total12m">[];
   expenses: { month: string; account_id: string; amount: number }[];
   balance: number;
@@ -93,7 +129,16 @@ export async function syncAccounting(shop: Shop) {
     const t = await p.refresh(decrypt(c.refresh_token_enc), extra);
     await db().from("accounting_connections").update({ refresh_token_enc: encrypt(t.refresh_token) }).eq("shop_id", shop.id);
     const today = localDate(new Date(), shop.timezone);
-    const r = await p.pull(t.access_token, c.tenant_id, today, extra);
+    const raw = await p.pull(t.access_token, c.tenant_id, today, extra);
+    // Everything is stored in the store's currency so it adds up with orders, fees and ad spend.
+    let r = raw, fxNote: string | null = null;
+    let originals = new Map<string, { amount: number; currency: string | null }>();
+    try {
+      const conv = await convertPull(raw, shop.currency, today);
+      r = conv.pull; fxNote = conv.note; originals = conv.originals;
+    } catch (e) {
+      fxNote = `Not converted to ${shop.currency}: ${e instanceof Error ? e.message : String(e)}. Amounts are shown in ${raw.currency ?? "the books' currency"}.`;
+    }
 
     const cur = monthStart(today);
     const ids = new Set(r.accounts.map((a) => a.id));
@@ -115,11 +160,14 @@ export async function syncAccounting(shop: Shop) {
 
     await db().from("accounting_open_items").delete().eq("shop_id", shop.id);
     if (r.open.length) {
-      const { error } = await db().from("accounting_open_items").upsert(r.open.map((o) => ({ ...o, shop_id: shop.id })), { onConflict: "shop_id,invoice_id" });
+      const { error } = await db().from("accounting_open_items").upsert(r.open.map((o) => ({
+        ...o, shop_id: shop.id,
+        amount_original: originals.get(o.invoice_id)?.amount ?? o.amount_due, currency_original: originals.get(o.invoice_id)?.currency ?? o.currency,
+      })), { onConflict: "shop_id,invoice_id" });
       if (error) throw new Error(error.message);
     }
     await db().from("accounting_connections").update({
-      accounts, mapping, base_currency: r.currency, bank_balance: Math.round(r.balance * 100) / 100, bank_as_of: today,
+      accounts, mapping, base_currency: raw.currency, fx_note: fxNote, bank_balance: Math.round(r.balance * 100) / 100, bank_as_of: today,
       last_sync_at: new Date().toISOString(), last_error: null,
     }).eq("shop_id", shop.id);
     return { provider: c.provider, accounts: accounts.length, open: r.open.length, balance: r.balance };

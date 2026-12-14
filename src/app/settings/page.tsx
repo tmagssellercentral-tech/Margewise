@@ -525,7 +525,7 @@ async function AccountingTab() {
   const sumOpen = (t: string) => (openItems ?? []).filter((o) => o.type === t).reduce((a, o) => a + Number(o.amount_due), 0);
   const countOpen = (t: string) => (openItems ?? []).filter((o) => o.type === t).length;
   const overdueOpen = (t: string) => (openItems ?? []).filter((o) => o.type === t && o.due_date && o.due_date < todayYmd).length;
-  const B = (n: number) => fmt(c?.base_currency ?? shop.currency, n);
+  const B = (n: number) => fmt(shop.currency, n);
   const when = (d: string | null) => d ? new Date(d).toLocaleString("en-ZA", { timeZone: shop.timezone }) : "Not yet";
   const M = (n: number) => fmt(shop.currency, n);
   const accounts = (c?.accounts ?? []) as AccountingAccount[];
@@ -568,7 +568,6 @@ async function AccountingTab() {
           <>
             <p className="hint">
               <b>{c.tenant_name}</b> · last sync {when(c.last_sync_at)}
-              {c.base_currency && c.base_currency !== shop.currency && <> · {name} reports in {c.base_currency}, your store in {shop.currency}</>}
               {c.last_error && <> · {String(c.last_error).slice(0, 160)}</>}
             </p>
             <section className="kpis three">
@@ -576,6 +575,7 @@ async function AccountingTab() {
               <Kpi label="Customers owe you" value={B(sumOpen("ACCREC"))} sub={`${countOpen("ACCREC")} unpaid invoices · ${overdueOpen("ACCREC")} overdue`} />
               <Kpi label="You owe suppliers" value={B(sumOpen("ACCPAY"))} sub={`${countOpen("ACCPAY")} unpaid bills · ${overdueOpen("ACCPAY")} overdue`} />
             </section>
+            {c.fx_note && <p className="hint">{c.fx_note}</p>}
             <p className="hint">These feed your <a href="/forecast">cash flow forecast</a>: it starts from this bank balance, with invoices and bills placed by due date.</p>
             <div className="rowform">
               <form action={syncAccountingNow}><button type="submit" className="ghost">Sync now</button></form>
