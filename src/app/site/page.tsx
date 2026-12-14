@@ -14,9 +14,9 @@ export const metadata = pageMeta(
 );
 
 // One illustrative order, costed line by line. Widths are each amount as a share of the sale.
-const ORDER = { total: 104, lines: [["VAT (20%)", 17.33], ["Product cost", 36.4], ["Ads, this order's share", 20.8], ["Courier", 9.5], ["Payment fees", 2.18], ["Packaging", 1.04]] as [string, number][] };
+const ORDER = { total: 104, lines: [["Tax (VAT or sales tax)", 17.33], ["Product cost", 36.4], ["Ads, this order's share", 20.8], ["Courier", 9.5], ["Payment fees", 2.18], ["Packaging", 1.04]] as [string, number][] };
 const kept = ORDER.total - ORDER.lines.reduce((s, [, v]) => s + v, 0);
-const gbp = (n: number) => `£${n.toFixed(2)}`;
+const usd = (n: number) => `$${n.toFixed(2)}`;
 
 const COSTS = [
   ["Product cost", "Cost of goods", "The cost per item from Shopify, or your own per SKU. Products without a cost are flagged."],
@@ -68,21 +68,21 @@ export default function Home() {
               <li>Any currency</li>
             </ul>
           </div>
-          <div className="ledger" aria-label={`Example: a ${gbp(ORDER.total)} order leaves ${gbp(kept)} of profit after costs`}>
+          <div className="ledger" aria-label={`Example: a ${usd(ORDER.total)} order leaves ${usd(kept)} of profit after costs`}>
             <header><b>Order #1042</b><span>3 items, paid by card</span></header>
             <ol>
               <li style={{ ["--i" as string]: 0 }}>
-                <span>Sale</span><span className="amt num">{gbp(ORDER.total)}</span><i style={{ ["--w" as string]: "100%" }} />
+                <span>Sale</span><span className="amt num">{usd(ORDER.total)}</span><i style={{ ["--w" as string]: "100%" }} />
               </li>
               {ORDER.lines.map(([label, v], k) => (
                 <li key={label} style={{ ["--i" as string]: k + 1 }}>
-                  <span>{label}</span><span className="amt num">−{gbp(v)}</span><i style={{ ["--w" as string]: `${(v / ORDER.total) * 100}%` }} />
+                  <span>{label}</span><span className="amt num">−{usd(v)}</span><i style={{ ["--w" as string]: `${(v / ORDER.total) * 100}%` }} />
                 </li>
               ))}
             </ol>
             <div className="kept" style={{ ["--i" as string]: ORDER.lines.length + 1 }}>
               <span>What you keep</span>
-              <div><b className="num">{gbp(kept)}</b><small>{((kept / ORDER.total) * 100).toFixed(1)}% of the sale</small></div>
+              <div><b className="num">{usd(kept)}</b><small>{((kept / ORDER.total) * 100).toFixed(1)}% of the sale</small></div>
             </div>
             <p className="note">Illustrative order. Margewise does this for every order in your store.</p>
           </div>

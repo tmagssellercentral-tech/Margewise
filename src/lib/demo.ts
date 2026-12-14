@@ -19,7 +19,7 @@ const config: ShopConfig = {
   vatRegistered: true, vatRate: LISTING ? 0.2 : 0.15, pricesIncludeVat: true,
   packagingPerOrder: m(25), fulfilmentPerOrder: 0, returnHandlingPerOrder: m(50),
   courierStandard: m(95), courierBulky: m(350), courierReturnStandard: m(95), courierReturnBulky: m(350),
-  adSpendIncludesVat: false, taxMode: "rate", country: LISTING ? "GB" : "ZA",
+  adSpendIncludesVat: false, taxMode: "rate", country: LISTING ? "US" : "ZA",
 };
 const rules: FeeRule[] = LISTING ? [
   { gatewayMatch: "Shopify Payments", pct: 0.019, fixedFee: 0.25, minFee: 0 },
@@ -40,7 +40,7 @@ const fixed: FixedCost[] = [
   { name: "Software (example)", category: "software", amount: LISTING ? 95 : 2500, frequency: "monthly", startDate: "2026-01-01", endDate: null, vatClaimable: true },
 ];
 export const demoShop = (LISTING
-  ? { id: "demo", shop_domain: "demo", name: "Northwind Fitness", currency: "GBP", timezone: "Europe/London", vat_registered: true, vat_rate: 0.2, prices_include_vat: true, country: "GB", tax_mode: "rate", is_owner: true, plan: "owner" }
+  ? { id: "demo", shop_domain: "demo", name: "Northwind Fitness", currency: "USD", timezone: "America/New_York", vat_registered: true, vat_rate: 0.2, prices_include_vat: true, country: "US", tax_mode: "rate", is_owner: true, plan: "owner" }
   : { id: "demo", shop_domain: "demo", name: "Demo store (Flexi Muscles, Sept 2026)", currency: "ZAR", timezone: "Africa/Johannesburg", vat_registered: true, vat_rate: 0.15, prices_include_vat: true, country: "ZA", tax_mode: "rate", is_owner: true, plan: "owner" }) as Shop;
 
 const LISTING_GATEWAYS = ["Shopify Payments", "Shopify Payments", "PayPal", "Shopify Payments", "Klarna"];

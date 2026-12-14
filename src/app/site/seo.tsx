@@ -6,7 +6,7 @@ export function JsonLd({ data }: { data: object }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
-const OG = { url: "/site/og.png", width: 1200, height: 630, alt: "Margewise: true profit for Shopify stores" };
+const OG = { url: "/site/og.png", width: 1200, height: 630, alt: "Margewise: true profit across your store, marketplaces and ads" };
 
 /** Per-page metadata with a canonical address on margewise.io (never the /site path). */
 export function pageMeta(path: string, title: string, description: string, absoluteTitle = false): Metadata {
