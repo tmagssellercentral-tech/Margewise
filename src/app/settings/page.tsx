@@ -744,8 +744,8 @@ async function MarketplacesTab() {
         ) : (
           <form action={connectNoonKey}>
             <p className="hint">
-              In noon&apos;s partner portal, open <b>API Users</b>, add a service account, give its user a <b>Finance</b> (or Project Owner) role,
-              and create a key with <b>no IP restriction</b>. noon downloads a <b>.json</b> key file once: upload it here.{" "}
+              At <b>access.noon.partners</b>, open <b>API Users</b> → <b>Add Service Account</b>, create a key with the <b>IP whitelist left empty</b>,
+              download it as <b>JSON</b>, and give it the <b>Project Owner</b> role. Then upload the .json file here.{" "}
               <a href="https://margewise.io/help/noon" target="_blank" rel="noopener">Step-by-step guide →</a>
             </p>
             <div className="rowform">

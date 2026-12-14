@@ -14,20 +14,26 @@ export default function NoonHelp() {
         into your store&apos;s currency. It takes about five minutes.
       </p>
 
-      <h2>1. Create an API key in noon</h2>
+      <h2>1. Open noon&apos;s Access app</h2>
       <ol>
-        <li>Sign in to noon&apos;s partner portal with the account owner&apos;s login and open the <b>Access</b> app (<b>User &amp; Access</b>).</li>
-        <li>Open <b>API Users</b> in the left-hand menu and click <b>Add Service Account</b>. Give it a name such as &ldquo;Margewise&rdquo;.
-          noon allows one service account per partner account, so if one already exists, open it and add a new key instead.</li>
-        <li>Under the service account, click <b>Add new</b> to create a key. Leave the <b>IP whitelist empty</b>: Margewise runs in the cloud
-          without a fixed IP address, so a restricted key won&apos;t work. An expiry date is optional.</li>
-        <li>noon downloads a <b>.json</b> key file. It&apos;s offered only once, so keep it somewhere safe.</li>
+        <li>Sign in to noon&apos;s partner portal as the account owner, then go to{" "}
+          <a href="https://access.noon.partners" rel="noopener" target="_blank">access.noon.partners</a>. API keys live in this separate
+          app, not in the Seller Lab store menu.</li>
+        <li>Open <b>API Users</b> in the left-hand menu.</li>
       </ol>
 
-      <h2>2. Let the key read your reports</h2>
+      <h2>2. Create the service account and its key</h2>
       <ol>
-        <li>Still in the Access app, open <b>User Access</b> and find the service account&apos;s user (it ends in <b>idp.noon.partners</b>).</li>
-        <li>Click <b>Manage Role</b> and add a <b>Finance</b> role, or <b>Project Owner</b> for full access. Without a role that can download
+        <li>Click <b>Add Service Account</b>. noon allows one service account per partner account: if one already exists, open it and add a
+          new key to it instead.</li>
+        <li><b>Display name:</b> Margewise. <b>Username:</b> margewise (noon adds your account&apos;s ending, such as
+          @p123456.idp.noon.partners). Click <b>Next</b>.</li>
+        <li><b>API Credentials:</b> set the key title to Margewise. Under <b>Advanced configuration</b>, leave <b>Whitelisted IPs empty</b>:
+          Margewise runs in the cloud without a fixed IP address, so a restricted key won&apos;t work. Leaving <b>Expires at</b> empty keeps
+          the connection working until you remove it.</li>
+        <li>noon shows a notice about keeping the key safe. Read it, tick <b>I agree</b>, and click <b>Download as JSON</b>. The file is offered
+          only once, so save it somewhere safe. You don&apos;t need to copy the keys shown on screen: the file has everything.</li>
+        <li><b>Select Role:</b> choose <b>Project Owner</b> (or a Finance role, if your account has one). Without a role that can download
           reports, noon refuses the connection.</li>
       </ol>
 
