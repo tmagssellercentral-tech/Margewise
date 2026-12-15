@@ -60,6 +60,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <h4>Free tools</h4>
               <ul>
                 <li><Link href="/tools/break-even-roas-calculator">Break-even ROAS calculator</Link></li>
+                <li><Link href="/resources/blog">Blog</Link></li>
                 <li><Link href="/resources">Resources and guides</Link></li>
               </ul>
             </div>

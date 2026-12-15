@@ -1,12 +1,12 @@
-# Margewise Resources: how to add a post
+# Margewise blog: how to add a post
 
-Posts appear at https://margewise.io/resources/<slug>. Each post is two things in this folder:
+Posts appear at https://margewise.io/resources/blog/<slug> (old /resources/<slug> links redirect there). They are listed on /resources/blog, on their category page /resources/blog/category/<category-slug>, in the RSS feed /resources/blog/rss.xml and in the sitemap, all automatically. Each post is two things in this folder:
 
 1. **An entry in `posts.json`** (copy an existing entry):
    - `slug`: lowercase words with hyphens, e.g. `mer-vs-roas`. It becomes the URL.
    - `title`: the H1. `metaTitle` (optional): the browser and Google title, under 60 characters; " | Margewise" is added automatically.
    - `description`: 140 to 160 characters, for Google and the resources list.
-   - `category`: e.g. `Advertising profit`, `Shopify fees`, `Marketplaces`, `Profit and cash`.
+   - `category`: exactly one of `Profit and margins`, `Advertising profit`, `Marketplaces`, `Cash flow and finance`, `Growth and retention`, `Shopify and tools` (the list lives in `CATEGORIES` in `src/app/site/resources/posts.ts`).
    - `keyword`: the primary keyword.
    - `published` and `updated`: `YYYY-MM-DD`. A post stays hidden until its published date (UTC), so posts can be added in advance.
    - `answer`: the 2 to 3 sentence direct answer shown at the top (HTML allowed: `<strong>`, `<em>`, `<a>`). This is what AI assistants quote.
@@ -17,7 +17,7 @@ Posts appear at https://margewise.io/resources/<slug>. Each post is two things i
 
 2. **The body in `<slug>.html`**: only the article sections, using `<h2>`, `<h3>`, `<p>`, `<ul>`, `<ol>`, `<table>` (with `<thead>`/`<tbody>`), `<strong>`, `<em>` and `<a>`.
    Do not include `<html>`, `<head>`, `<style>`, `<script>`, the title, byline, answer box, key facts, FAQs or call to action: the page template adds those, plus breadcrumbs, structured data (BlogPosting, FAQPage, BreadcrumbList), the sitemap entry and related posts.
-   Link to other posts and pages with site paths, e.g. `<a href="/tools/break-even-roas-calculator">`.
+   Link to other posts and pages with site paths, e.g. `<a href="/tools/break-even-roas-calculator">` or `<a href="/resources/blog/break-even-roas">`.
 
 ## What makes a good post here
 

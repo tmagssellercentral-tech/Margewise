@@ -1,6 +1,6 @@
 import { SITE } from "../brand";
 import { SOLUTIONS } from "../content";
-import { posts } from "../resources/posts";
+import { CATEGORIES, postUrl, posts } from "../resources/posts";
 
 export const revalidate = 3600;
 
@@ -8,7 +8,7 @@ const PAGES: [string, number][] = [
   ["/", 1], ["/pricing", 0.9], ["/solutions", 0.8],
   ...SOLUTIONS.map((s) => [`/solutions/${s.slug}`, 0.8] as [string, number]),
   ["/integrations", 0.7], ["/tools/break-even-roas-calculator", 0.8],
-  ["/resources", 0.7], ...posts().map((p) => [`/resources/${p.slug}`, 0.6] as [string, number]),
+  ["/resources", 0.7], ["/resources/blog", 0.8], ...CATEGORIES.filter((c) => posts().some((p) => p.category === c.name)).map((c) => [`/resources/blog/category/${c.slug}`, 0.5] as [string, number]), ...posts().map((p) => [postUrl(p.slug), 0.6] as [string, number]),
   ["/affiliates", 0.6], ["/support", 0.4], ["/privacy", 0.2], ["/terms", 0.2], ["/affiliate-terms", 0.2],
 ];
 

@@ -1,46 +1,68 @@
 import Link from "next/link";
 import { SITE } from "../brand";
 import { crumbsLd, JsonLd, pageMeta } from "../seo";
-import { Cover } from "./cover";
-import { nice, posts } from "./posts";
+import { PostCard } from "./blog/listing";
+import { postUrl, posts } from "./posts";
 
 export const revalidate = 3600;
 
-export const metadata = pageMeta("/resources", "Resources: Ecommerce Profit Guides",
-  "Guides on true profit for ecommerce sellers, on their own store and on marketplaces: margins, fees, break-even ROAS, MER, POAS and cash flow.");
+export const metadata = pageMeta("/resources", "Resources: Ecommerce Profit Blog, Tools and Guides",
+  "The Margewise blog, free calculators and setup guides for ecommerce sellers: true profit, margins, fees, break-even ROAS, MER, POAS and cash flow.");
+
+const TOOLS = [
+  { href: "/tools/break-even-roas-calculator", title: "Break-even ROAS calculator", text: "Find the ROAS your ads need to cover every cost, and the target ROAS for the profit you want." },
+];
+const GUIDES = [
+  { href: "/help/noon", title: "Connect your noon store", text: "Create a noon API key and see noon orders, fees and payouts in Margewise." },
+  { href: "/help/takealot", title: "Connect your Takealot store", text: "Link your Takealot seller account so every Takealot sale is costed too." },
+];
 
 export default function Resources() {
-  const list = posts();
-  const groups = [...new Set(list.map((p) => p.category))];
+  const latest = posts().slice(0, 3);
   return (
-    <main className="s-doc res res-index">
+    <main className="bl res-hub">
       <JsonLd data={crumbsLd([["Home", "/"], ["Resources", "/resources"]])} />
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "CollectionPage", name: "Margewise Resources", url: `${SITE}/resources`,
-        hasPart: list.map((p) => ({ "@type": "BlogPosting", headline: p.title, url: `${SITE}/resources/${p.slug}`, datePublished: p.published })),
+        hasPart: [
+          { "@type": "Blog", name: "The Margewise blog", url: `${SITE}/resources/blog` },
+          ...latest.map((p) => ({ "@type": "BlogPosting", headline: p.title, url: `${SITE}${postUrl(p.slug)}`, datePublished: p.published })),
+        ],
       }} />
-      <p className="crumbs"><Link href="/">Home</Link> / Resources</p>
-      <h1>Resources</h1>
-      <p className="lead">
-        Plain-English guides to the numbers behind a profitable online business: margins, fees, ad metrics and cash flow. Written for ecommerce
-        sellers everywhere, whether you sell through your own store, on marketplaces or both.
-      </p>
-      {groups.map((g) => (
-        <section key={g}>
-          <h2>{g}</h2>
-          <div className="rp-cards">
-            {list.filter((p) => p.category === g).map((p) => (
-              <Link key={p.slug} href={`/resources/${p.slug}`} className="rp-card">
-                <Cover category={p.category} title={p.coverTitle ?? p.keyword} small />
-                <b>{p.title}</b>
-                <span>{p.description}</span>
-                <small>{nice(p.published)}</small>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ))}
-      {!list.length && <p>The first guides are on their way.</p>}
+      <header className="bl-hero">
+        <div className="wrap">
+          <p className="rp-crumbs"><Link href="/">Home</Link> / Resources</p>
+          <h1>Resources</h1>
+          <p className="bl-lead">
+            Everything we publish to help ecommerce sellers understand their numbers: the blog, free calculators and setup guides. Written for sellers
+            everywhere, whether you sell through your own store, on marketplaces or both.
+          </p>
+          <nav className="bl-topics" aria-label="Resources">
+            <Link href="/resources/blog">Blog</Link>
+            <a href="#tools">Free tools</a>
+            <a href="#guides">Setup guides</a>
+          </nav>
+        </div>
+      </header>
+
+      <div className="wrap bl-main">
+        <div className="res-hub-head">
+          <h2 className="bl-h">Latest from the blog</h2>
+          <Link href="/resources/blog" className="res-hub-more">All articles</Link>
+        </div>
+        <div className="bl-grid">{latest.map((p) => <PostCard key={p.slug} p={p} />)}</div>
+        {!latest.length && <p className="bl-empty">The first articles are on their way.</p>}
+
+        <h2 className="bl-h" id="tools">Free tools</h2>
+        <div className="res-hub-links">
+          {TOOLS.map((t) => <Link key={t.href} href={t.href}><b>{t.title}</b><span>{t.text}</span></Link>)}
+        </div>
+
+        <h2 className="bl-h" id="guides">Setup guides</h2>
+        <div className="res-hub-links">
+          {GUIDES.map((t) => <Link key={t.href} href={t.href}><b>{t.title}</b><span>{t.text}</span></Link>)}
+        </div>
+      </div>
     </main>
   );
 }
