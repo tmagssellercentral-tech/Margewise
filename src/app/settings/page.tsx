@@ -725,15 +725,15 @@ async function MarketplacesTab() {
       <div className="card form">
         <h2>Noon</h2>
         <p className="hint">
-          See your noon sales in the UAE, Saudi Arabia and Egypt, with referral and fulfilment fees, statement fees and ad fees, next to your store and
+          See your Noon sales in the UAE, Saudi Arabia and Egypt, with referral and fulfilment fees, statement fees and ad fees, next to your store and
           converted into {shop.currency}. Margewise only reads your reports: it never changes listings, prices or stock.
         </p>
         {nn ? (
           <>
             <p className="hint">
-              <b>{nn.account_name ?? "noon account"}</b> · connected {when(nn.connected_at)} · last sync {when(nn.last_sync_at)}
+              <b>{nn.account_name ?? "Noon account"}</b> · connected {when(nn.connected_at)} · last sync {when(nn.last_sync_at)}
               {nn.synced_through ? ` · data up to ${nn.synced_through}` : " · first report loading"}
-              {nn.pending ? " · noon is preparing a report" : ""}
+              {nn.pending ? " · Noon is preparing a report" : ""}
               {nn.last_error ? ` · ${String(nn.last_error).slice(0, 160)}` : ""}
             </p>
             <div className="rowform">
@@ -749,8 +749,8 @@ async function MarketplacesTab() {
               <a href="https://margewise.io/help/noon" target="_blank" rel="noopener">Step-by-step guide →</a>
             </p>
             <div className="rowform">
-              <input name="key_file" type="file" accept=".json,application/json" required aria-label="noon key file (.json)" />
-              <button type="submit">Connect noon</button>
+              <input name="key_file" type="file" accept=".json,application/json" required aria-label="Noon key file (.json)" />
+              <button type="submit">Connect Noon</button>
             </div>
           </form>
         )}
@@ -797,7 +797,7 @@ async function MarketplacesTab() {
 }
 
 const PLAN_POINTS: Record<string, string[]> = {
-  free: ["Up to 100 orders a month", "True profit dashboard", "Profit & loss, expenses, exports", "All ad platforms", "Amazon, Takealot and noon marketplaces"],
+  free: ["Up to 100 orders a month", "True profit dashboard", "Profit & loss, expenses, exports", "All ad platforms", "Amazon, Takealot and Noon marketplaces"],
   starter: ["Up to 500 orders a month", "Everything in Free", "Customer acquisition cost (CAC)", "Profit simulator", "14-day free trial"],
   growth: [
     "Up to 1,500 orders a month", "Everything in Starter", "13-week cash flow forecast", "Xero, QuickBooks or Zoho Books",

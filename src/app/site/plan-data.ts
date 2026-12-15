@@ -14,7 +14,7 @@ const FEATURES: Record<string, string[]> = {
     "Profit & loss by month",
     "Product profit by SKU",
     "Meta, Google, Microsoft, TikTok, Pinterest and Snapchat ads",
-    "Amazon, Takealot and noon marketplaces",
+    "Amazon, Takealot and Noon marketplaces",
     "MER, ROAS, break-even ROAS, POAS",
     "Payment fees, shipping, returns, tax",
     "Bulk product costs, Excel and CSV exports",

@@ -52,7 +52,7 @@ export const post = (slug: string) => posts().find((p) => p.slug === slug) ?? nu
 export const CATEGORIES: { name: string; slug: string; blurb: string }[] = [
   { name: "Profit and margins", slug: "profit-and-margins", blurb: "Gross, contribution and net margin, product costs, pricing and the real profit on every order." },
   { name: "Advertising profit", slug: "advertising-profit", blurb: "Break-even ROAS, MER, POAS and how to tell which ads actually make money." },
-  { name: "Marketplaces", slug: "marketplaces", blurb: "Fees, payouts and profit on Amazon, Takealot, noon and other marketplaces." },
+  { name: "Marketplaces", slug: "marketplaces", blurb: "Fees, payouts and profit on Amazon, Takealot, Noon and other marketplaces." },
   { name: "Cash flow and finance", slug: "cash-flow-and-finance", blurb: "Cash flow, stock funding, P&L, accounting and the numbers your accountant asks for." },
   { name: "Growth and retention", slug: "growth-and-retention", blurb: "Customer lifetime value, repeat purchases, CAC and growing without losing margin." },
   { name: "Shopify and tools", slug: "shopify-and-tools", blurb: "Shopify fees, reports, apps and the tools that help sellers see their numbers." },

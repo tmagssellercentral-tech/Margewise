@@ -568,25 +568,25 @@ async function _disconnectTakealot() {
 async function _connectNoon(f: FormData) {
   const shop = await getShop();
   const file = f.get("key_file");
-  if (!(file instanceof File) || file.size === 0) throw new Error("Choose the .json key file noon downloaded");
-  if (file.size > 20_000) throw new Error("That file is too big to be noon's key file");
+  if (!(file instanceof File) || file.size === 0) throw new Error("Choose the .json key file Noon downloaded");
+  if (file.size > 20_000) throw new Error("That file is too big to be Noon's key file");
   const { connectNoon, syncNoon } = await import("@/lib/noon");
   await connectNoon(shop.id, await file.text());
   // The first months of history load in the background; the page shows progress.
   const { after } = await import("next/server");
-  after(() => syncNoon(shop, 50_000).catch((e) => console.error("noon first load", e)));
+  after(() => syncNoon(shop, 50_000).catch((e) => console.error("Noon first load", e)));
 }
 
 async function _syncNoonNow() {
   const shop = await getShop();
   const { syncNoon } = await import("@/lib/noon");
   const r = await syncNoon(shop, 45_000);
-  if ("pending" in r && r.pending) throw new Error("noon is still preparing your report. Press Sync now again in a minute (or it finishes in tonight's sync)");
+  if ("pending" in r && r.pending) throw new Error("Noon is still preparing your report. Press Sync now again in a minute (or it finishes in tonight's sync)");
 }
 
 async function _disconnectNoon() {
   const shop = await getShop();
-  // Removing the key also removes the noon data read with it.
+  // Removing the key also removes the Noon data read with it.
   await must(db().from("noon_connections").delete().eq("shop_id", shop.id));
   await must(db().from("noon_transactions").delete().eq("shop_id", shop.id));
 }

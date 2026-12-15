@@ -13,7 +13,7 @@ const TOOLS = [
   { href: "/tools/break-even-roas-calculator", title: "Break-even ROAS calculator", text: "Find the ROAS your ads need to cover every cost, and the target ROAS for the profit you want." },
 ];
 const GUIDES = [
-  { href: "/help/noon", title: "Connect your noon store", text: "Create a noon API key and see noon orders, fees and payouts in Margewise." },
+  { href: "/help/noon", title: "Connect your Noon store", text: "Create a Noon API key and see Noon orders, fees and payouts in Margewise." },
   { href: "/help/takealot", title: "Connect your Takealot store", text: "Link your Takealot seller account so every Takealot sale is costed too." },
 ];
 

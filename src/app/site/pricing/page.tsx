@@ -8,7 +8,7 @@ import { crumbsLd, faqLd, JsonLd, pageMeta } from "../seo";
 export const metadata = pageMeta(
   "/pricing",
   "Pricing: Shopify profit tracking from $0",
-  "Margewise pricing: free up to 100 orders a month, then from $29 a month by order volume. Every plan includes net profit, P&L, product profit, ad tracking for Meta, Google, Microsoft, TikTok, Pinterest and Snapchat, and Amazon, Takealot and noon marketplaces. 14-day free trial, 20% off yearly.",
+  "Margewise pricing: free up to 100 orders a month, then from $29 a month by order volume. Every plan includes net profit, P&L, product profit, ad tracking for Meta, Google, Microsoft, TikTok, Pinterest and Snapchat, and Amazon, Takealot and Noon marketplaces. 14-day free trial, 20% off yearly.",
 );
 
 const Y = <span className="yes" aria-label="Included">✓</span>;
@@ -63,7 +63,7 @@ const GROUPS: { name: string; rows: [string, boolean, boolean, boolean, boolean]
 
 const FAQS = [
   { q: "Is there a free trial?", a: "Yes. Every paid plan starts with a 14-day free trial, and the Free plan has no time limit." },
-  { q: "What counts as an order?", a: "Each order your Shopify store takes in a calendar month (online store, point of sale or draft orders), plus orders on any marketplace you connect, such as Amazon, Takealot or noon." },
+  { q: "What counts as an order?", a: "Each order your Shopify store takes in a calendar month (online store, point of sale or draft orders), plus orders on any marketplace you connect, such as Amazon, Takealot or Noon." },
   { q: "What happens if I go over my plan's orders?", a: "Margewise keeps syncing every order and shows a notice suggesting the plan that fits. On the Free plan, the overview is locked above 100 orders until you upgrade." },
   { q: "How am I billed?", a: "Through Shopify, on the same invoice as your other apps. You can change or cancel your plan at any time from your Shopify admin." },
   { q: "Are development stores free?", a: "Yes. Shopify development and test stores can use every feature free." },

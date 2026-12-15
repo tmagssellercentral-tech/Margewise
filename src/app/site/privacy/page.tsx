@@ -146,12 +146,12 @@ export default function Privacy() {
         data straight away.
       </p>
 
-      <h2 id="noon-data">noon seller data</h2>
+      <h2 id="noon-data">Noon seller data</h2>
       <p>
-        When a merchant connects noon, they upload a service account key they create in noon&apos;s partner portal. We use it only to download
-        that merchant&apos;s own transaction view (order and item numbers, dates, SKUs, amounts, currencies and noon&apos;s fees, statement fees
+        When a merchant connects Noon, they upload a service account key they create in Noon&apos;s partner portal. We use it only to download
+        that merchant&apos;s own transaction view (order and item numbers, dates, SKUs, amounts, currencies and Noon&apos;s fees, statement fees
         and payouts) to calculate their profit. It doesn&apos;t include customer names or addresses. The key is stored encrypted and is never used
-        to change anything on noon. Disconnecting noon deletes the key and the noon data straight away.
+        to change anything on Noon. Disconnecting Noon deletes the key and the Noon data straight away.
       </p>
 
       <h2 id="accounting-data">Xero, QuickBooks and Zoho Books accounting data</h2>
