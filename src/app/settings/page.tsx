@@ -761,7 +761,7 @@ async function MarketplacesTab() {
           Connect Amazon Ads to see exact daily ad spend, the sales Amazon credits to your ads and actual ACOS per campaign. Margewise asks for
           <b> read-only</b> reporting access and never creates or changes campaigns, bids or budgets. Without it, ad spend comes from Amazon&apos;s invoices.
         </p>
-        {amazonAdsAvailable() ? (
+        {amazonAdsAvailable() || (amazonAdsAvailable(true) && (await isOwnerDashboard())) ? (
           <form action="/api/oauth/amazon-ads/start" method="get" target="_blank" className="rowform">
             <input type="hidden" name="state" value={state} />
             <label>Marketplace you advertise in<select name="market" defaultValue="US">{marketOptions}</select></label>

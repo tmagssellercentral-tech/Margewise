@@ -15,7 +15,8 @@ const CLIENT_SECRET = () => {
   if (!s) throw new Error("AMAZON_ADS_CLIENT_SECRET is not set");
   return s;
 };
-export const amazonAdsAvailable = () => Boolean(CLIENT_ID() && process.env.AMAZON_ADS_CLIENT_SECRET) && process.env.AMAZON_ADS_ENABLED === "1";
+/** Keys are set and the connection is switched on for merchants. keysOnly: just check the keys (owner testing). */
+export const amazonAdsAvailable = (keysOnly = false) => Boolean(CLIENT_ID() && process.env.AMAZON_ADS_CLIENT_SECRET) && (keysOnly || process.env.AMAZON_ADS_ENABLED === "1");
 export const AMAZON_ADS_REDIRECT = () => process.env.AMAZON_ADS_REDIRECT_URI ?? "https://app.margewise.io/api/oauth/amazon-ads";
 
 const AUTH_HOST: Record<AmazonRegion, string> = { na: "https://www.amazon.com", eu: "https://eu.account.amazon.com", fe: "https://apac.account.amazon.com" };
