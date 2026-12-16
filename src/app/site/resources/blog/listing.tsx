@@ -5,12 +5,11 @@ import Link from "next/link";
 import { cta, SITE } from "../../brand";
 import { crumbsLd, JsonLd } from "../../seo";
 import { Cover } from "../cover";
-import { body, CATEGORIES, catSlug, nice, PER_PAGE, type Post, postUrl, posts, readMinutes } from "../posts";
+import { CATEGORIES, catSlug, nice, PER_PAGE, type Post, postUrl, posts } from "../posts";
 
-const minutes = (p: Post) => { try { return readMinutes(body(p.slug)); } catch { return 5; } };
 
 function Meta({ p }: { p: Post }) {
-  return <small className="bl-meta">Margewise team · {nice(p.published)} · {minutes(p)} min read</small>;
+  return <small className="bl-meta">Margewise team · {nice(p.published)} · {p.minutes ?? 5} min read</small>;
 }
 
 export function PostCard({ p }: { p: Post }) {
@@ -25,8 +24,8 @@ export function PostCard({ p }: { p: Post }) {
   );
 }
 
-export function BlogListing({ active, page }: { active: string | null; page: number }) {
-  const all = posts();
+export async function BlogListing({ active, page }: { active: string | null; page: number }) {
+  const all = await posts();
   const list = active ? all.filter((p) => catSlug(p.category) === active) : all;
   const cat = CATEGORIES.find((c) => c.slug === active);
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));

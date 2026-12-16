@@ -8,10 +8,10 @@ import { body, catSlug, nice, post, postUrl, posts, prepare, readMinutes } from 
 import { PostCard } from "../listing";
 
 export const revalidate = 3600;
-export const generateStaticParams = () => posts().map((p) => ({ slug: p.slug }));
+export const generateStaticParams = async () => (await posts()).map((p) => ({ slug: p.slug }));
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = post((await params).slug);
+  const p = await post((await params).slug);
   if (!p) return {};
   const m = pageMeta(postUrl(p.slug), p.metaTitle ?? p.title, p.description);
   return { ...m, openGraph: { ...m.openGraph, type: "article", publishedTime: p.published, modifiedTime: p.updated } };
@@ -20,12 +20,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 export default async function ResourcePost({ params }: { params: Promise<{ slug: string }> }) {
-  const p = post((await params).slug);
+  const p = await post((await params).slug);
   if (!p) notFound();
   const inline = `<aside class="rp-inline-cta"><div><b>See your real break-even, automatically</b><p>Margewise works it out from every order's actual costs and checks each ad platform and campaign against it.</p></div><a class="btn primary" href="${esc(cta.href)}">${esc(cta.label)}</a></aside>`;
-  const { html, toc } = prepare(body(p.slug), inline);
+  const { html, toc } = prepare(await body(p.slug), inline);
   const url = `${SITE}${postUrl(p.slug)}`;
-  const related = posts().filter((x) => x.slug !== p.slug).sort((a, b) => Number(b.category === p.category) - Number(a.category === p.category)).slice(0, 3);
+  const related = (await posts()).filter((x) => x.slug !== p.slug).sort((a, b) => Number(b.category === p.category) - Number(a.category === p.category)).slice(0, 3);
   const minutes = readMinutes(html);
   return (
     <main className="res-post">

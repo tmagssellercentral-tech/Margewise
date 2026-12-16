@@ -6,8 +6,8 @@ import { BlogListing } from "../../listing";
 
 export const revalidate = 3600;
 
-const count = () => Math.max(1, Math.ceil(posts().length / PER_PAGE));
-export const generateStaticParams = () => Array.from({ length: Math.max(0, count() - 1) }, (_, i) => ({ n: String(i + 2) }));
+const count = async () => Math.max(1, Math.ceil((await posts()).length / PER_PAGE));
+export const generateStaticParams = async () => Array.from({ length: Math.max(0, (await count()) - 1) }, (_, i) => ({ n: String(i + 2) }));
 
 export async function generateMetadata({ params }: { params: Promise<{ n: string }> }): Promise<Metadata> {
   const n = Number((await params).n);
@@ -17,6 +17,6 @@ export async function generateMetadata({ params }: { params: Promise<{ n: string
 export default async function BlogPage({ params }: { params: Promise<{ n: string }> }) {
   const n = Number((await params).n);
   if (n === 1) permanentRedirect("/resources/blog");
-  if (!Number.isInteger(n) || n < 1 || n > count()) notFound();
+  if (!Number.isInteger(n) || n < 1 || n > (await count())) notFound();
   return <BlogListing active={null} page={n} />;
 }

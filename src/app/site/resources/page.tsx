@@ -17,8 +17,8 @@ const GUIDES = [
   { href: "/help/takealot", title: "Connect your Takealot store", text: "Link your Takealot seller account so every Takealot sale is costed too." },
 ];
 
-export default function Resources() {
-  const latest = posts().slice(0, 3);
+export default async function Resources() {
+  const latest = (await posts()).slice(0, 3);
   return (
     <main className="bl res-hub">
       <JsonLd data={crumbsLd([["Home", "/"], ["Resources", "/resources"]])} />

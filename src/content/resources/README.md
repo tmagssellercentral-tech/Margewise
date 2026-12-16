@@ -1,5 +1,7 @@
 # Margewise blog: how to add a post
 
+There are two ways to publish. The scheduled blog writer inserts a row into the Supabase table `blog_posts` (slug, post = the JSON entry described below, html = the body, status 'published', research = keyword data); no code change or deploy is needed and the post appears within the hour. Or add the files below and deploy.
+
 Posts appear at https://margewise.io/resources/blog/<slug> (old /resources/<slug> links redirect there). They are listed on /resources/blog, on their category page /resources/blog/category/<category-slug>, in the RSS feed /resources/blog/rss.xml and in the sitemap, all automatically. Each post is two things in this folder:
 
 1. **An entry in `posts.json`** (copy an existing entry):
@@ -16,7 +18,7 @@ Posts appear at https://margewise.io/resources/blog/<slug> (old /resources/<slug
    - `dek`: a one-line subtitle under the title. `coverTitle`: two to four words for the cover card (defaults to the keyword).
 
 2. **The body in `<slug>.html`**: only the article sections, using `<h2>`, `<h3>`, `<p>`, `<ul>`, `<ol>`, `<table>` (with `<thead>`/`<tbody>`), `<strong>`, `<em>` and `<a>`.
-   Do not include `<html>`, `<head>`, `<style>`, `<script>`, the title, byline, answer box, key facts, FAQs or call to action: the page template adds those, plus breadcrumbs, structured data (BlogPosting, FAQPage, BreadcrumbList), the sitemap entry and related posts.
+   Use plain `<h2>` tags with no attributes (the page adds the ids and the table of contents). Do not include `<html>`, `<head>`, `<style>`, `<script>`, the title, byline, answer box, key facts, FAQs or call to action: the page template adds those, plus breadcrumbs, structured data (BlogPosting, FAQPage, BreadcrumbList), the sitemap entry and related posts.
    Link to other posts and pages with site paths, e.g. `<a href="/tools/break-even-roas-calculator">` or `<a href="/resources/blog/break-even-roas">`.
 
 ## What makes a good post here
