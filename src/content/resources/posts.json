@@ -1,5 +1,48 @@
 [
   {
+    "slug": "contribution-margin",
+    "title": "Contribution Margin: Formula, Ecommerce Example and How to Use It",
+    "metaTitle": "Contribution Margin: Formula and Ecommerce Example",
+    "description": "Contribution margin is revenue minus variable costs. Learn the formula, a worked $80 ecommerce order, and how to use it to price, advertise and scale.",
+    "category": "Profit and margins",
+    "keyword": "contribution margin",
+    "published": "2026-12-16",
+    "updated": "2026-12-16",
+    "answer": "<strong>Contribution margin is revenue minus variable costs.</strong> It is the money each sale has left to cover fixed costs and then become profit. For an ecommerce order that means the sale price minus product cost, payment fees, shipping, packaging and returns, plus ad cost if you treat it as variable. Divide it by revenue for the contribution margin ratio.",
+    "facts": [
+      "Contribution margin = revenue minus variable costs.",
+      "Contribution margin ratio = contribution margin divided by revenue.",
+      "Break-even orders = fixed costs divided by contribution margin per order.",
+      "In the worked example an $80 order has a 65% gross margin but a 46.1% contribution margin before ads and 23.6% after $18 of ads.",
+      "Gross margin hides shipping, fees and returns, so it overstates what an order earns."
+    ],
+    "faqs": [
+      {
+        "q": "What is a good contribution margin for ecommerce?",
+        "a": "There is no single number, because it depends on fixed costs and ad spend. Test whether the margin after ads, multiplied by order volume, covers fixed costs with room left over."
+      },
+      {
+        "q": "What is the difference between contribution margin and gross margin?",
+        "a": "Gross margin subtracts only product cost. Contribution margin subtracts every variable cost, including shipping, payment fees, packaging and returns."
+      },
+      {
+        "q": "How do you calculate contribution margin per unit?",
+        "a": "Subtract the variable cost per unit from the selling price. A product sold for $80 with $43.12 of variable cost has a contribution margin of $36.88."
+      },
+      {
+        "q": "Is contribution margin the same as net profit?",
+        "a": "No. Contribution margin comes before fixed costs, so it is always higher than net profit."
+      },
+      {
+        "q": "Are shipping costs variable or fixed?",
+        "a": "For most stores shipping is variable because you pay per parcel. A flat monthly contract fee is fixed."
+      }
+    ],
+    "cta": "Skip the spreadsheet. Margewise works out contribution margin for every order, product and channel, after product cost, fees, shipping, returns and ads.",
+    "dek": "The number that shows what each order really has left to pay your fixed costs, worked through one $80 order from sale price to monthly profit.",
+    "coverTitle": "Contribution margin"
+  },
+  {
     "slug": "break-even-roas",
     "title": "Break-Even ROAS: The Formula, Worked Examples and How to Use It",
     "metaTitle": "Break-Even ROAS: Formula, Examples and Calculator Guide",
@@ -7,7 +50,7 @@
     "category": "Advertising profit",
     "keyword": "break even roas",
     "published": "2026-12-14",
-    "updated": "2026-12-14",
+    "updated": "2026-12-16",
     "answer": "<strong>Break-even ROAS is 1 divided by your margin before ad spend.</strong> If a store keeps 25 cents of every sales dollar after product cost, payment fees, shipping, packaging and returns, it breaks even at a ROAS of 4.0. Below that, every ad dollar loses money; above it, the ad makes a profit.",
     "facts": [
       "Break-even ROAS = 1 ÷ margin before ads (contribution margin, not gross margin)",
