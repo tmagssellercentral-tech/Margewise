@@ -9,9 +9,9 @@ import { makeState } from "./meta-connect";
 import { addDays } from "./dates";
 import type { AmazonRegion } from "./amazon";
 
-const CLIENT_ID = () => process.env.AMAZON_ADS_CLIENT_ID ?? "";
+const CLIENT_ID = () => (process.env.AMAZON_ADS_CLIENT_ID ?? "").trim();
 const CLIENT_SECRET = () => {
-  const s = process.env.AMAZON_ADS_CLIENT_SECRET;
+  const s = process.env.AMAZON_ADS_CLIENT_SECRET?.trim();
   if (!s) throw new Error("AMAZON_ADS_CLIENT_SECRET is not set");
   return s;
 };
